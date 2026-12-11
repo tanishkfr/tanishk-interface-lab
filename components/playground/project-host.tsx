@@ -4,7 +4,7 @@ import type { ComponentType } from "react";
 
 const loading = () => (
   <div className="project-loading" role="status">
-    Opening…
+    Openingâ€¦
   </div>
 );
 
