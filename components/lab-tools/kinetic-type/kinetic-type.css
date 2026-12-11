@@ -1,0 +1,195 @@
+/* Kinetic Type — classes prefixed kt-. The frame, stage and controls come from the lab kit. */
+
+.kt-stage {
+  position: absolute;
+  inset: 0;
+  background: #ff795b;
+  isolation: isolate;
+}
+
+.kt-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.kt-canvas:focus {
+  outline: none;
+}
+.kt-canvas:focus-visible {
+  outline: 2px solid #1a1a17;
+  outline-offset: -4px;
+  border-radius: 18px;
+}
+
+/* boot and failure states are overlays, never empty boxes */
+.kt-boot {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.kt-boot span {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 16px;
+  border-radius: 99px;
+  background: rgba(248, 247, 241, 0.86);
+  color: #231f1c;
+  font: 900 10px/1 var(--lab-font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  box-shadow: 0 6px 20px -10px rgba(35, 31, 28, 0.4);
+}
+.kt-boot span::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #231f1c;
+  animation: kt-pulse 1s ease-in-out infinite alternate;
+}
+@keyframes kt-pulse {
+  from {
+    opacity: 0.25;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.kt-fail {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 8px;
+  padding: 28px;
+  text-align: center;
+  background: #f8f7f1;
+  color: #1a1a17;
+}
+.kt-fail strong {
+  font: 800 22px/1.1 var(--lab-font-sans);
+  letter-spacing: -0.02em;
+}
+.kt-fail span {
+  max-width: 38ch;
+  margin: 0 auto;
+  font: 450 13.5px/1.5 var(--lab-font-sans);
+  opacity: 0.72;
+}
+
+.kt-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ───────── panel ───────── */
+
+.kt-panel {
+  display: grid;
+}
+
+.kt-panel .lk-segmented-item {
+  padding: 0 4px;
+  font-size: 12px;
+}
+
+.kt-field {
+  display: grid;
+  gap: 8px;
+}
+.kt-field label {
+  font: 500 13px/1 var(--lab-font-sans);
+  color: rgba(26, 26, 23, 0.8);
+}
+.kt-field textarea {
+  width: 100%;
+  min-height: 84px;
+  padding: 11px 13px;
+  resize: vertical;
+  border: 1px solid rgba(26, 26, 23, 0.16);
+  border-radius: 12px;
+  background: #fff;
+  color: #1a1a17;
+  font: 700 17px/1.24 var(--lab-font-sans);
+  letter-spacing: -0.015em;
+  box-shadow: inset 0 1px 2px rgba(10, 10, 12, 0.05);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.kt-field textarea:hover {
+  border-color: rgba(26, 26, 23, 0.3);
+}
+.kt-field textarea:focus-visible {
+  outline: 2px solid #1a1a17;
+  outline-offset: 2px;
+  border-color: #1a1a17;
+}
+
+.kt-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.kt-split .lk-button {
+  min-height: 42px;
+}
+
+.kt-note {
+  margin: 0;
+  font: 450 11.5px/1.5 var(--lab-font-sans);
+  color: rgba(26, 26, 23, 0.66);
+  text-wrap: pretty;
+}
+.kt-note--warn {
+  color: #7a4a00;
+}
+
+.kt-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin: 0;
+  color: #231f1c;
+  font: 500 11px/1.4 var(--lab-font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.84;
+}
+
+@media (max-width: 640px) {
+  .kt-field textarea {
+    font-size: 16px;
+  }
+  .kt-foot {
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kt-boot span::before {
+    animation: none;
+    opacity: 0.7;
+  }
+}
