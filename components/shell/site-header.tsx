@@ -7,6 +7,7 @@ const links = [
   ["/experiments", "Experiments"],
   ["/tools", "Tools"],
   ["/components", "Components"],
+  ["/skills", "Skills"],
   ["/software", "Software"],
 ] as const;
 export function SiteHeader() {
@@ -35,7 +36,8 @@ export function SiteHeader() {
               aria-current={
                 pathname === href ||
                 (href === "/components" && pathname.startsWith("/experiments/")) ||
-                (href === "/software" && pathname.startsWith("/software/"))
+                (href === "/software" && pathname.startsWith("/software/")) ||
+                (href === "/skills" && pathname.startsWith("/skills/"))
                   ? "page"
                   : undefined
               }
