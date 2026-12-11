@@ -1,5 +1,6 @@
 import { PlaygroundHome } from "@/components/playground/home";
 import { homeExperiments } from "@/lib/registry/experiments";
+import { skills } from "@/lib/skills/registry";
 
 /**
  * The homepage receives only the curated component collection. The full
@@ -9,6 +10,7 @@ import { homeExperiments } from "@/lib/registry/experiments";
 export default function Home() {
   return (
     <PlaygroundHome
+      skills={skills.map((k) => ({ slug: k.slug, name: k.name, tagline: k.tagline }))}
       components={homeExperiments().map((e) => ({
         slug: e.slug,
         name: e.name,

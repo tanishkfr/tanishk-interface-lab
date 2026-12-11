@@ -47,3 +47,15 @@
   .sk-buttons { justify-content: flex-start; }
   .sk-detail { grid-template-columns: 1fr; }
 }
+
+/* Home: skills band */
+.skills-band { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 5vw, 80px); padding: clamp(56px, 8vw, 120px) 0; border-top: 1px solid var(--lab-line-strong); margin-top: clamp(40px, 6vw, 96px); }
+.skills-band-copy h2 { font: 800 clamp(2rem, 4.4vw, 3.6rem)/1 var(--lab-font-sans); letter-spacing: -0.04em; margin: 0 0 18px; }
+.skills-band-copy p { margin: 0 0 22px; max-width: 42ch; font: 400 16px/1.55 var(--lab-font-sans); color: var(--lab-ink-soft); }
+.skills-band-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--lab-line); }
+.skills-band-list li { border-bottom: 1px solid var(--lab-line); }
+.skills-band-list a { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; padding: 18px 0; color: inherit; text-decoration: none; transition: padding .35s cubic-bezier(.22,1,.36,1), background .3s; }
+.skills-band-list a:hover { padding-left: 12px; background: linear-gradient(90deg, color-mix(in srgb, var(--lab-acid) 28%, transparent), transparent 70%); }
+.skills-band-list strong { font: 700 17px/1.2 var(--lab-font-sans); }
+.skills-band-list span { font: 400 14.5px/1.45 var(--lab-font-sans); color: var(--lab-muted); }
+@media (max-width: 860px) { .skills-band { grid-template-columns: 1fr; } .skills-band-list a { grid-template-columns: 1fr; gap: 4px; } }

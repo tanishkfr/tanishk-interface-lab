@@ -135,8 +135,10 @@ export function ProjectCard({
 }
 export function PlaygroundHome({
   components,
+  skills = [],
 }: {
   components: ComponentEntry[];
+  skills?: { slug: string; name: string; tagline: string }[];
 }) {
   const [view, setView] = useState<"gallery" | "index">("gallery");
   const [filter, setFilter] = useState("Everything");
@@ -383,6 +385,34 @@ export function PlaygroundHome({
           </>
         )}
       </section>
+      {skills.length > 0 && (
+        <section className="v2-wrap skills-band" aria-labelledby="skills-band-title">
+          <div className="skills-band-copy">
+            <h2 id="skills-band-title">
+              Skills for
+              <br />
+              <em>your agents.</em>
+            </h2>
+            <p>
+              {skills.length} small, real SKILL.md files that teach an AI agent how to do craft
+              work properly. Download one, or take them all.
+            </p>
+            <Link className="text-link" href="/skills">
+              Browse the skills <Icon />
+            </Link>
+          </div>
+          <ul className="skills-band-list">
+            {skills.slice(0, 6).map((k) => (
+              <li key={k.slug}>
+                <Link href={`/skills/${k.slug}`}>
+                  <strong>{k.name}</strong>
+                  <span>{k.tagline}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

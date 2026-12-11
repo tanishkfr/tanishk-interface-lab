@@ -1272,3 +1272,17 @@ p {
   color: var(--lab-muted);
   padding-top: 2px;
 }
+
+/* Lab v2 card art: a captured still of the piece's own stage */
+.project-art-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.exhibit-link:hover .project-art-image {
+  transform: scale(1.035);
+}
