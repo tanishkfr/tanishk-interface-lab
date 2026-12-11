@@ -10,7 +10,7 @@
  *   {
  *     id: "undo-window",              // stable, lowercase, unique
  *     added: "2026-12-02",            // the day it shipped
- *     kind: "Component",              // Component | Tool | Experiment | Software
+ *     kind: "Component",              // Component | Tool | Experiment | Software | Skill
  *     name: "Undo Window",            // shown only when it is the sole addition
  *     href: "/experiments/undo-window",
  *     cta: "Open the component",
@@ -30,6 +30,7 @@ export const ADDITION_KINDS = [
   "Tool",
   "Experiment",
   "Software",
+  "Skill",
 ] as const;
 
 export type AdditionKind = (typeof ADDITION_KINDS)[number];
@@ -79,6 +80,11 @@ const KIND_COPY: Record<AdditionKind, KindCopy> = {
     one: "experiment",
     many: "experiments",
     section: { href: "/experiments", cta: "See the experiments" },
+  },
+  Skill: {
+    one: "agent skill",
+    many: "agent skills",
+    section: { href: "/skills", cta: "Browse the skills" },
   },
   Software: {
     one: "software release",
