@@ -191,7 +191,7 @@
 }
 .lk-slider output {
   font: 500 12px/1 var(--lab-font-mono);
-  color: rgba(26, 26, 23, 0.6);
+  color: rgba(26, 26, 23, 0.72);
   font-variant-numeric: tabular-nums;
 }
 .lk-slider input[type="range"] {
@@ -362,7 +362,7 @@
 }
 .lk-color code {
   font: 500 11.5px/1 var(--lab-font-mono);
-  color: rgba(26, 26, 23, 0.6);
+  color: rgba(26, 26, 23, 0.72);
   min-width: 64px;
 }
 .lk-color-chip {
@@ -477,7 +477,7 @@
   font-weight: 650;
 }
 .lk-drop-hit span {
-  opacity: 0.6;
+  opacity: 0.72;
 }
 .lk-drop.is-compact .lk-drop-hit {
   padding: 12px;
