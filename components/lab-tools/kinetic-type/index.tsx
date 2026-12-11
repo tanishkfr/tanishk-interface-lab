@@ -390,7 +390,6 @@ export default function KineticType() {
           min={LIMITS.gravity.min}
           max={LIMITS.gravity.max}
           step={LIMITS.gravity.step}
-          unit="%"
           format={percent}
           onChange={(gravity) => patch({ gravity })}
         />
@@ -400,7 +399,6 @@ export default function KineticType() {
           min={LIMITS.bounce.min}
           max={LIMITS.bounce.max}
           step={LIMITS.bounce.step}
-          unit="%"
           format={percent}
           onChange={(bounce) => patch({ bounce })}
         />
@@ -418,7 +416,6 @@ export default function KineticType() {
           min={LIMITS.damping.min}
           max={LIMITS.damping.max}
           step={LIMITS.damping.step}
-          unit="%"
           format={percent}
           onChange={(damping) => patch({ damping })}
         />
@@ -428,7 +425,6 @@ export default function KineticType() {
           min={LIMITS.wind.min}
           max={LIMITS.wind.max}
           step={LIMITS.wind.step}
-          unit="%"
           format={percent}
           onChange={(wind) => patch({ wind })}
         />
