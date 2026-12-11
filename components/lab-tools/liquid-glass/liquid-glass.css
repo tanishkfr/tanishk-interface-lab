@@ -1,0 +1,260 @@
+/* Liquid Glass: scoped styles (prefix lg-) */
+
+.lg-root {
+  position: absolute;
+  inset: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+  cursor: crosshair;
+  -webkit-tap-highlight-color: transparent;
+}
+.lg-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ───────── the pane's hit area, focus ring and corner handles ───────── */
+.lg-pane {
+  position: absolute;
+  left: 0;
+  top: 0;
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+  will-change: transform;
+}
+.lg-pane[data-drag="true"] {
+  cursor: grabbing;
+}
+.lg-pane:focus-visible::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: inherit;
+  border: 2px solid #fff;
+  box-shadow:
+    0 0 0 2px #23241f,
+    inset 0 0 0 2px #23241f;
+  pointer-events: none;
+}
+.lg-handle {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  z-index: 2;
+}
+.lg-handle::after {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid #23241f;
+  box-shadow: 0 2px 8px rgba(20, 30, 60, 0.35);
+  opacity: 0.5;
+  transform: scale(0.8);
+  transition:
+    opacity 0.25s var(--lk-ease),
+    transform 0.35s var(--lk-ease);
+}
+.lg-pane:hover .lg-handle::after,
+.lg-pane:focus-within .lg-handle::after,
+.lg-pane[data-drag="true"] .lg-handle::after {
+  opacity: 1;
+  transform: scale(1);
+}
+.lg-handle:hover::after {
+  transform: scale(1.35);
+}
+.lg-handle[data-corner="-1,-1"] {
+  left: calc(50% - var(--lg-f, 0.8) * 50%);
+  top: calc(50% - var(--lg-f, 0.8) * 50%);
+  cursor: nwse-resize;
+}
+.lg-handle[data-corner="1,-1"] {
+  left: calc(50% + var(--lg-f, 0.8) * 50%);
+  top: calc(50% - var(--lg-f, 0.8) * 50%);
+  cursor: nesw-resize;
+}
+.lg-handle[data-corner="-1,1"] {
+  left: calc(50% - var(--lg-f, 0.8) * 50%);
+  top: calc(50% + var(--lg-f, 0.8) * 50%);
+  cursor: nesw-resize;
+}
+.lg-handle[data-corner="1,1"] {
+  left: calc(50% + var(--lg-f, 0.8) * 50%);
+  top: calc(50% + var(--lg-f, 0.8) * 50%);
+  cursor: nwse-resize;
+}
+
+/* ───────── chips on the stage ───────── */
+.lg-chip {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  font: 500 11px/1 var(--lab-font-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #f8f7f1;
+  background: rgba(35, 36, 31, 0.82);
+  padding: 8px 12px;
+  border-radius: 99px;
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.lg-readout {
+  right: 14px;
+  bottom: 14px;
+  min-width: 0;
+}
+.lg-hint {
+  left: 14px;
+  bottom: 14px;
+  max-width: calc(100% - 200px);
+  white-space: normal;
+  line-height: 1.35;
+  transition:
+    opacity 0.6s var(--lk-ease),
+    transform 0.6s var(--lk-ease);
+}
+.lg-hint[data-quiet="true"] {
+  opacity: 0;
+  transform: translateY(6px);
+}
+.lg-state {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 12px;
+  padding: 12px 18px;
+}
+.lg-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.lg-note {
+  font: 450 12.5px/1.45 var(--lab-font-sans);
+  color: rgba(26, 26, 23, 0.68);
+  margin: 0;
+}
+.lg-note + .lg-note {
+  margin-top: 8px;
+}
+
+@media (max-width: 560px) {
+  .lg-hint {
+    max-width: calc(100% - 28px);
+    bottom: 56px;
+    border-radius: 14px;
+  }
+  .lg-readout {
+    left: 14px;
+    right: auto;
+  }
+}
+
+/* ───────── CSS fallback (no WebGL2) ───────── */
+.lg-fb {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 70% at 18% 82%, #5834d7 0%, transparent 70%),
+    radial-gradient(55% 60% at 84% 24%, #ff795b 0%, transparent 70%),
+    radial-gradient(50% 50% at 56% 100%, #e5e94b 0%, transparent 70%),
+    linear-gradient(#c5dcf5, #a9c9ee);
+  touch-action: pan-y;
+  container-type: size;
+}
+.lg-fb-head {
+  position: absolute;
+  left: clamp(18px, 4vw, 40px);
+  top: clamp(24px, 5vw, 52px);
+  margin: 0;
+  font: 800 clamp(2.6rem, 9vw, 6.6rem) / 0.9 var(--lab-font-sans);
+  letter-spacing: -0.045em;
+  color: #23241f;
+  max-width: 12ch;
+}
+.lg-fb-head span {
+  color: #f8f7f1;
+  -webkit-text-stroke: 2px #23241f;
+}
+.lg-fb-cards {
+  position: absolute;
+  left: clamp(18px, 4vw, 40px);
+  right: clamp(18px, 4vw, 40px);
+  bottom: clamp(18px, 4vw, 40px);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 12px;
+}
+.lg-fb-card {
+  background: rgba(248, 247, 241, 0.94);
+  border-radius: 14px;
+  padding: 14px;
+  font: 500 10px/1 var(--lab-font-mono);
+  letter-spacing: 0.08em;
+  color: rgba(35, 36, 31, 0.62);
+}
+.lg-fb-card strong {
+  display: block;
+  margin-top: 12px;
+  font: 800 28px/1 var(--lab-font-sans);
+  letter-spacing: -0.03em;
+  color: #23241f;
+}
+.lg-fb-pane {
+  position: absolute;
+  left: 0;
+  top: 0;
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+}
+.lg-fb-pane:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px #23241f;
+}
+.lg-fb-pane[data-drag="true"] {
+  cursor: grabbing;
+}
+.lg-fb-msg {
+  position: absolute;
+  z-index: 4;
+  right: 14px;
+  top: 14px;
+  max-width: min(360px, calc(100% - 28px));
+  background: rgba(35, 36, 31, 0.9);
+  color: #f8f7f1;
+  border-radius: 16px;
+  padding: 14px 16px;
+  font: 450 13px/1.45 var(--lab-font-sans);
+}
+.lg-fb-msg strong {
+  display: block;
+  font: 700 13px/1.3 var(--lab-font-sans);
+  margin-bottom: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-hint,
+  .lg-handle::after {
+    transition: none;
+  }
+}
