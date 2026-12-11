@@ -1,106 +1,259 @@
+/**
+ * The Lab's catalog of experiments and tools (Lab v2).
+ *
+ * Every entry is served at /play/<slug> through `components/playground/project-host.tsx`,
+ * which maps a slug to its implementation in `components/lab-tools/<slug>/`.
+ * "Software" entries are legacy routes still linked from the Software section;
+ * they never appear in the Experiments or Tools listings.
+ */
+export type ProjectCategory = "Experiment" | "Tool" | "Software";
+
 export type Project = {
   slug: string;
   name: string;
-  category: "Experiment" | "Tool" | "Story";
+  category: ProjectCategory;
+  /** A short phrase that sits on the card above the art. */
   medium: string;
   description: string;
+  /** Dominant colour of the piece; used for its card and page ground. */
   color: string;
+  /** Text colour that reads on `color`. */
+  ink?: string;
   status: "Prototype" | "Released" | "Coming soon";
   version: string;
+  /** What you can take away from it. Tools always export something real. */
+  exports?: string[];
 };
+
 export const projects: Project[] = [
+  // ───────────── Experiments ─────────────
   {
-    slug: "text-desk",
-    name: "Text Desk",
-    category: "Tool",
-    medium: "A little order for your words",
+    slug: "exploded-view",
+    name: "Exploded View",
+    category: "Experiment",
+    medium: "Products, pulled apart",
     description:
-      "Clean pasted text, untangle whitespace, remove duplicate lines, and take a fresh copy with you.",
-    color: "#e4e7dc",
-    status: "Prototype",
-    version: "0.1",
+      "Take a product apart on scroll. Drop in a 3D model or pick one of ours, and watch every part float into place.",
+    color: "#1c1d22",
+    ink: "#f2f2ef",
+    status: "Released",
+    version: "1.0",
+    exports: ["Video", "Embed snippet", "PNG"],
   },
   {
-    slug: "sticker-city",
-    name: "Sticker City",
+    slug: "ascii-maker",
+    name: "ASCII Maker",
     category: "Experiment",
-    medium: "A wall with no rules",
+    medium: "Everything is a character",
     description:
-      "Make a sticker. Claim a corner. Build a composition that looks like nobody asked for permission.",
-    color: "#b4bce9",
-    status: "Prototype",
-    version: "0.1",
+      "Turn any image, video or webcam into ASCII, dot-matrix, halftone or dither. Tune it live, then take it home.",
+    color: "#e5e94b",
+    status: "Released",
+    version: "1.0",
+    exports: ["PNG", "SVG", "GIF", "Text"],
   },
   {
-    slug: "almost-nothing",
-    name: "Almost Nothing",
+    slug: "thought-matrix",
+    name: "Thought Matrix",
     category: "Experiment",
-    medium: "An interface that knows when to leave",
+    medium: "Thinking, made visible",
     description:
-      "A mark, a little time, and a surface that lets go. Keep only what is still here.",
-    color: "#f8f7f0",
-    status: "Prototype",
-    version: "0.1",
+      "A dot-matrix wave that listens while an AI thinks, then folds into the steps it took.",
+    color: "#ece3d2",
+    status: "Released",
+    version: "1.0",
+    exports: ["React component", "CSS"],
   },
   {
-    slug: "data-matter",
-    status: "Prototype",
-    version: "0.2",
-    name: "Data Matter",
+    slug: "data-sculpt",
+    name: "Data Sculpt",
     category: "Experiment",
-    medium: "Data as a physical material",
+    medium: "Numbers you can hold",
     description:
-      "Give numbers a landscape. Shape, turn, and take home a sculpture made from your data.",
+      "Paste a table and it rises into a 3D sculpture. Pick a form, light it, and take the model.",
     color: "#d9cebc",
+    status: "Released",
+    version: "1.0",
+    exports: ["GLB", "PNG"],
   },
   {
-    slug: "type-has-mass",
-    status: "Prototype",
-    version: "0.1",
-    name: "Type Has Mass",
+    slug: "liquid-glass",
+    name: "Liquid Glass",
     category: "Experiment",
-    medium: "A little gravitational poetry",
+    medium: "A lens you can drag",
     description:
-      "Words have weight. Pull a letter, change the gravity, and let the sentence fall where it may.",
-    color: "#ff795b",
+      "A refracting pane of glass over live content. Bend, blur and split the light, then copy the shader.",
+    color: "#b9d4f2",
+    status: "Released",
+    version: "1.0",
+    exports: ["GLSL shader", "CSS fallback"],
   },
+  {
+    slug: "ink",
+    name: "Ink",
+    category: "Experiment",
+    medium: "Fluid, answering back",
+    description:
+      "A real fluid simulation that follows your cursor. Change viscosity and colour, and keep the frame.",
+    color: "#14131c",
+    ink: "#f2f2ef",
+    status: "Released",
+    version: "1.0",
+    exports: ["PNG", "Video"],
+  },
+  {
+    slug: "particle-portrait",
+    name: "Particle Portrait",
+    category: "Experiment",
+    medium: "A picture that falls apart on purpose",
+    description:
+      "Drop a photo and it becomes thousands of particles you can scatter, pull back and morph into another image.",
+    color: "#f2d6cc",
+    status: "Released",
+    version: "1.0",
+    exports: ["PNG", "Video"],
+  },
+  {
+    slug: "audio-terrain",
+    name: "Audio Terrain",
+    category: "Experiment",
+    medium: "Sound, with a horizon",
+    description:
+      "Play music or open the mic and fly over a landscape that is built out of what you hear.",
+    color: "#2b1d4a",
+    ink: "#f2f2ef",
+    status: "Released",
+    version: "1.0",
+    exports: ["PNG", "Video"],
+  },
+  {
+    slug: "kinetic-type",
+    name: "Kinetic Type",
+    category: "Experiment",
+    medium: "Letters with a physics problem",
+    description:
+      "Type something and give it gravity, wind or a spring. Record the motion as a clip.",
+    color: "#ff795b",
+    status: "Released",
+    version: "1.0",
+    exports: ["Video", "GIF"],
+  },
+  {
+    slug: "scroll-theater",
+    name: "Scroll Theater",
+    category: "Experiment",
+    medium: "Directing with a scrollbar",
+    description:
+      "Stage a product story that plays as you scroll. Arrange scenes, set the camera, and copy the working code.",
+    color: "#e8e4f7",
+    status: "Released",
+    version: "1.0",
+    exports: ["React code", "HTML"],
+  },
+  {
+    slug: "depth-photo",
+    name: "Depth Photo",
+    category: "Experiment",
+    medium: "A flat picture with somewhere to go",
+    description:
+      "Paint depth onto a photo and look around inside it. Parallax, fog and focus, in real time.",
+    color: "#c9dfc4",
+    status: "Released",
+    version: "1.0",
+    exports: ["Video", "PNG"],
+  },
+
+  // ───────────── Tools ─────────────
+  {
+    slug: "motion-bench",
+    name: "Motion Bench",
+    category: "Tool",
+    medium: "Tune the feel, ship the code",
+    description:
+      "Design springs and easings against real interface moves, compare them side by side, and export working code.",
+    color: "#1b1824",
+    ink: "#f2f2ef",
+    status: "Released",
+    version: "1.0",
+    exports: ["CSS linear()", "Motion", "GSAP"],
+  },
+  {
+    slug: "gradient-studio",
+    name: "Gradient Studio",
+    category: "Tool",
+    medium: "Backgrounds with depth",
+    description:
+      "Mesh gradients with grain and drift. Pick the mood, animate it, and export CSS, a canvas or a shader.",
+    color: "#f4b9a6",
+    status: "Released",
+    version: "1.0",
+    exports: ["CSS", "Canvas", "GLSL", "PNG"],
+  },
+  {
+    slug: "type-lab",
+    name: "Type Lab",
+    category: "Tool",
+    medium: "Typography that scales",
+    description:
+      "Play with variable fonts, build a fluid type scale, and export tokens that fit your project.",
+    color: "#f7f3e6",
+    status: "Released",
+    version: "1.0",
+    exports: ["CSS", "Tailwind", "Tokens"],
+  },
+  {
+    slug: "palette-forge",
+    name: "Palette Forge",
+    category: "Tool",
+    medium: "Colour you can ship",
+    description:
+      "Pull a palette out of an image or a single colour, build perceptual OKLCH ramps, and check every contrast pair.",
+    color: "#d8e6ff",
+    status: "Released",
+    version: "1.0",
+    exports: ["CSS variables", "Tailwind", "JSON"],
+  },
+  {
+    slug: "mockup-stage",
+    name: "Mockup Stage",
+    category: "Tool",
+    medium: "Screenshots, presented properly",
+    description:
+      "Drop a screenshot or a screen recording into a device or a 3D scene, light it, and export a still or a video.",
+    color: "#e1dccf",
+    status: "Released",
+    version: "1.0",
+    exports: ["PNG", "MP4/WebM"],
+  },
+  {
+    slug: "surface-lab",
+    name: "Surface Lab",
+    category: "Tool",
+    medium: "Shadows, corners, glass",
+    description:
+      "Layered shadows, true squircles, glass and noise, tuned visually and exported as clean CSS.",
+    color: "#dfe5dc",
+    status: "Released",
+    version: "1.0",
+    exports: ["CSS", "SVG"],
+  },
+
+  // ───────────── Software (legacy routes) ─────────────
   {
     slug: "vector-kitchen",
-    status: "Prototype",
-    version: "0.1",
     name: "Vector Kitchen",
-    category: "Tool",
+    category: "Software",
     medium: "Recipes for unexpected graphics",
     description:
       "A few ingredients. Infinite variations. Cook up a visual system and export the real vectors.",
     color: "#252737",
-  },
-  {
-    slug: "browser-terrarium",
     status: "Prototype",
     version: "0.1",
-    name: "Browser Terrarium",
-    category: "Experiment",
-    medium: "A small world, growing quietly",
-    description:
-      "Plant something. Make it rain. Meet the curious little creatures living in your browser.",
-    color: "#dce9ae",
-  },
-  {
-    slug: "interface-genome",
-    status: "Prototype",
-    version: "0.1",
-    name: "Interface Genome",
-    category: "Experiment",
-    medium: "Interfaces that evolve",
-    description:
-      "Change the rules, not the pixels. Watch a functioning interface find a different form.",
-    color: "#e8dff5",
   },
   {
     slug: "grid-crimes",
     name: "Grid Crimes",
-    category: "Experiment",
+    category: "Software",
     medium: "Rules, temporarily",
     description:
       "Push a working editorial grid out of line. Change its rules and take the real composition home.",
@@ -108,39 +261,10 @@ export const projects: Project[] = [
     status: "Prototype",
     version: "0.1",
   },
-  {
-    slug: "brutal-exe",
-    name: "BRUTAL.EXE",
-    category: "Experiment",
-    medium: "Four rooms. No velvet ropes.",
-    description:
-      "A spatial website with exposed structure. Edit the wall, rearrange the order, and leave a trace.",
-    color: "#ff684f",
-    status: "Prototype",
-    version: "0.1",
-  },
-  {
-    slug: "motion-foundry",
-    status: "Prototype",
-    version: "0.1",
-    name: "Motion Foundry",
-    category: "Tool",
-    medium: "Find the feeling between states",
-    description:
-      "Tune a spring, build a sequence, compare the result, and bring the motion to your own interface.",
-    color: "#292432",
-  },
-  {
-    slug: "the-cost-of-a-click",
-    status: "Prototype",
-    version: "0.1",
-    name: "The Cost of a Click",
-    category: "Story",
-    medium: "An essay you experience",
-    description:
-      "Three small choices. A demonstration of how an interface can quietly make them for you.",
-    color: "#f6d959",
-  },
 ];
+
 export const projectBySlug = (slug: string) =>
   projects.find((p) => p.slug === slug);
+
+export const experiments = projects.filter((p) => p.category === "Experiment");
+export const tools = projects.filter((p) => p.category === "Tool");

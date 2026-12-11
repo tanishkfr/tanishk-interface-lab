@@ -12,7 +12,7 @@ export default function Experiments() {
       <SurpriseButton />
       <div className="exhibit-grid">
         {projects
-          .filter((p) => p.category !== "Tool")
+          .filter((p) => p.category === "Experiment")
           .map((p) => (
             <ProjectCard key={p.slug} project={p} />
           ))}

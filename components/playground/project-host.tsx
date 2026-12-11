@@ -1,49 +1,37 @@
 "use client";
 import dynamic from "next/dynamic";
+import type { ComponentType } from "react";
+
 const loading = () => (
   <div className="project-loading" role="status">
-    Opening the experimentâ€¦
+    Opening…
   </div>
 );
-const TextDesk = dynamic(() => import("./text-desk"), { loading });
-const Data = dynamic(() => import("./data-matter"), { loading });
-const Vector = dynamic(() => import("./vector-kitchen"), { loading });
-const Motion = dynamic(() => import("./motion-foundry"), { loading });
-const Mass = dynamic(() => import("./type-has-mass"), { loading });
-const Terrarium = dynamic(() => import("./browser-terrarium"), { loading });
-const Genome = dynamic(() => import("./interface-genome"), { loading });
-const Click = dynamic(() => import("./cost-of-a-click"), { loading });
-const Stickers = dynamic(() => import("./sticker-city"), { loading });
-const Almost = dynamic(() => import("./almost-nothing"), { loading });
-const Grid = dynamic(() => import("./grid-crimes"), { loading });
-const Brutal = dynamic(() => import("./brutal-exe"), { loading });
+
+/** Every experiment and tool, by slug. Each lives in components/lab-tools/<slug>/. */
+const pieces: Record<string, ComponentType> = {
+  "exploded-view": dynamic(() => import("@/components/lab-tools/exploded-view"), { loading }),
+  "ascii-maker": dynamic(() => import("@/components/lab-tools/ascii-maker"), { loading }),
+  "thought-matrix": dynamic(() => import("@/components/lab-tools/thought-matrix"), { loading }),
+  "data-sculpt": dynamic(() => import("@/components/lab-tools/data-sculpt"), { loading }),
+  "liquid-glass": dynamic(() => import("@/components/lab-tools/liquid-glass"), { loading }),
+  "ink": dynamic(() => import("@/components/lab-tools/ink"), { loading }),
+  "particle-portrait": dynamic(() => import("@/components/lab-tools/particle-portrait"), { loading }),
+  "audio-terrain": dynamic(() => import("@/components/lab-tools/audio-terrain"), { loading }),
+  "kinetic-type": dynamic(() => import("@/components/lab-tools/kinetic-type"), { loading }),
+  "scroll-theater": dynamic(() => import("@/components/lab-tools/scroll-theater"), { loading }),
+  "depth-photo": dynamic(() => import("@/components/lab-tools/depth-photo"), { loading }),
+  "motion-bench": dynamic(() => import("@/components/lab-tools/motion-bench"), { loading }),
+  "gradient-studio": dynamic(() => import("@/components/lab-tools/gradient-studio"), { loading }),
+  "type-lab": dynamic(() => import("@/components/lab-tools/type-lab"), { loading }),
+  "palette-forge": dynamic(() => import("@/components/lab-tools/palette-forge"), { loading }),
+  "mockup-stage": dynamic(() => import("@/components/lab-tools/mockup-stage"), { loading }),
+  "surface-lab": dynamic(() => import("@/components/lab-tools/surface-lab"), { loading }),
+  "vector-kitchen": dynamic(() => import("./vector-kitchen"), { loading }),
+  "grid-crimes": dynamic(() => import("./grid-crimes"), { loading }),
+};
+
 export function ProjectHost({ slug }: { slug: string }) {
-  switch (slug) {
-    case "text-desk":
-      return <TextDesk />;
-    case "sticker-city":
-      return <Stickers />;
-    case "almost-nothing":
-      return <Almost />;
-    case "grid-crimes":
-      return <Grid />;
-    case "brutal-exe":
-      return <Brutal />;
-    case "data-matter":
-      return <Data />;
-    case "vector-kitchen":
-      return <Vector />;
-    case "motion-foundry":
-      return <Motion />;
-    case "type-has-mass":
-      return <Mass />;
-    case "browser-terrarium":
-      return <Terrarium />;
-    case "interface-genome":
-      return <Genome />;
-    case "the-cost-of-a-click":
-      return <Click />;
-    default:
-      return null;
-  }
+  const Piece = pieces[slug];
+  return Piece ? <Piece /> : null;
 }

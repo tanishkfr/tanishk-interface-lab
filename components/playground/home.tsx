@@ -31,34 +31,46 @@ type GalleryCell = {
 
 const GALLERY_LAYOUT: GalleryCell[][] = [
   [
-    { slug: "text-desk", span: 5, ratio: 1.09 },
-    { slug: "sticker-city", span: 7, ratio: 1.55 },
+    { slug: "exploded-view", span: 8, ratio: 1.6 },
+    { slug: "ascii-maker", span: 4, ratio: 0.78 },
   ],
   [
-    { slug: "data-matter", span: 8, ratio: 1.6 },
-    { slug: "almost-nothing", span: 4, ratio: 0.78 },
+    { slug: "thought-matrix", span: 5, ratio: 1 },
+    { slug: "data-sculpt", span: 7, ratio: 1.4 },
   ],
   [
-    { slug: "grid-crimes", span: 7, ratio: 1.45 },
-    { slug: "type-has-mass", span: 5, ratio: 1 },
+    { slug: "liquid-glass", span: 7, ratio: 1.45 },
+    { slug: "ink", span: 5, ratio: 1 },
   ],
   [
-    { slug: "vector-kitchen", span: 4, ratio: 0.78 },
-    { slug: "motion-foundry", span: 8, ratio: 1.6 },
+    { slug: "motion-bench", span: 4, ratio: 0.78 },
+    { slug: "particle-portrait", span: 8, ratio: 1.6 },
   ],
   [
-    { slug: "interface-genome", span: 5, ratio: 0.92 },
-    { slug: "browser-terrarium", span: 7, ratio: 1.3 },
+    { slug: "audio-terrain", span: 6, ratio: 1.3 },
+    { slug: "kinetic-type", span: 6, ratio: 1.3 },
   ],
   [
-    { slug: "brutal-exe", span: 7, ratio: 1.35 },
-    { slug: "the-cost-of-a-click", span: 5, ratio: 0.9 },
+    { slug: "gradient-studio", span: 5, ratio: 1 },
+    { slug: "scroll-theater", span: 7, ratio: 1.4 },
+  ],
+  [
+    { slug: "type-lab", span: 7, ratio: 1.45 },
+    { slug: "depth-photo", span: 5, ratio: 1 },
+  ],
+  [
+    { slug: "palette-forge", span: 4, ratio: 0.9 },
+    { slug: "mockup-stage", span: 4, ratio: 0.9 },
+    { slug: "surface-lab", span: 4, ratio: 0.9 },
   ],
 ];
 
 const CURATED_SLUGS = new Set(
   GALLERY_LAYOUT.flat().map((cell) => cell.slug),
 );
+
+/** Software entries keep their /play routes but are shown in the Software section only. */
+const listed = projects.filter((p) => p.category !== "Software");
 
 function galleryCellStyle(cell: GalleryCell): CSSProperties {
   return {
@@ -74,7 +86,7 @@ export function SurpriseButton() {
       className="surprise-button"
       onClick={() => {
         router.push(
-          `/play/${projects[Math.floor(Math.random() * projects.length)].slug}`,
+          `/play/${listed[Math.floor(Math.random() * listed.length)].slug}`,
         );
       }}
     >
@@ -130,11 +142,10 @@ export function PlaygroundHome({
   const [filter, setFilter] = useState("Everything");
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
-  const selected = projects.filter(
+  const selected = listed.filter(
     (p) =>
       (filter === "Everything" ||
-        (filter === "Experiments" &&
-          (p.category === "Experiment" || p.category === "Story")) ||
+        (filter === "Experiments" && p.category === "Experiment") ||
         (filter === "Tools" && p.category === "Tool")) &&
       `${p.name} ${p.description} ${p.medium}`.toLowerCase().includes(q),
   );
@@ -206,11 +217,11 @@ export function PlaygroundHome({
                 {f}
                 <sup>
                   {f === "Everything"
-                    ? projects.length + components.length
+                    ? listed.length + components.length
                     : f === "Experiments"
-                      ? projects.filter((p) => p.category !== "Tool").length
+                      ? listed.filter((p) => p.category === "Experiment").length
                       : f === "Tools"
-                        ? projects.filter((p) => p.category === "Tool").length
+                        ? listed.filter((p) => p.category === "Tool").length
                         : components.length}
                 </sup>
               </button>
