@@ -86,7 +86,6 @@
   border-radius: var(--lk-radius);
   overflow: hidden;
   min-height: min(72vh, 680px);
-  aspect-ratio: var(--lk-stage-ratio, auto);
   isolation: isolate;
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.4) inset,
@@ -125,6 +124,11 @@
 }
 .lk-footer {
   margin-top: 16px;
+}
+@media (min-width: 1021px) {
+  .lk-stage {
+    aspect-ratio: var(--lk-stage-ratio, auto);
+  }
 }
 @media (max-width: 1020px) {
   .lk-work {
