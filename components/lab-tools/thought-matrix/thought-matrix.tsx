@@ -16,6 +16,8 @@ export type ThoughtMatrixProps = {
   reduced?: boolean;
   /** Start already finished and collapsed. */
   startDone?: boolean;
+  /** Fires as the phase or current status line changes, so a host can mirror the thought. */
+  onPhase?: (phase: "idle" | "think" | "done", status: string, progress: number) => void;
 };
 
 type Phase = "idle" | "think" | "done";
@@ -84,6 +86,7 @@ export function ThoughtMatrix({
   ink = "#2b2118",
   reduced = false,
   startDone = false,
+  onPhase,
 }: ThoughtMatrixProps) {
   const [phase, setPhase] = useState<Phase>(startDone ? "done" : "idle");
   const [open, setOpen] = useState(false);
@@ -98,6 +101,13 @@ export function ThoughtMatrix({
   const steps = useRef<HTMLOListElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const finalSeconds = Math.max(1, Math.round(3.2 / speed));
+  useEffect(() => {
+    onPhase?.(
+      phase,
+      phase === "idle" ? scenario.status[0] : scenario.status[statusIdx],
+      phase === "done" ? 1 : (statusIdx + 1) / scenario.status.length,
+    );
+  }, [phase, statusIdx, scenario, onPhase]);
   const answerWords = useMemo(() => scenario.answer.split(" "), [scenario.answer]);
 
   // timeline: idle -> think -> done

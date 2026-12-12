@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import {
   LabFrame,
   Group,
@@ -10,6 +10,7 @@ import {
   CodeTabs,
   useReducedMotion,
 } from "@/components/lab-kit";
+import { TraceField } from "./trace-field";
 import { ThoughtMatrix } from "./thought-matrix";
 import { SCENARIOS } from "./scenarios";
 
@@ -47,6 +48,12 @@ export default function Piece() {
   const [cell, setCell] = useState(4);
   const [accent, setAccent] = useState("#e8622a");
   const [run, setRun] = useState(0);
+  const [tp, setTp] = useState<{ phase: "idle" | "think" | "done"; status: string; progress: number }>({
+    phase: "idle",
+    status: "",
+    progress: 0,
+  });
+  const onPhase = useCallback((phase: "idle" | "think" | "done", status: string, progress: number) => setTp({ phase, status, progress }), []);
   const scenario = SCENARIOS.find((s) => s.id === sid) ?? SCENARIOS[0];
   return (
     <LabFrame
@@ -57,10 +64,7 @@ export default function Piece() {
           <div className="tm-glow" aria-hidden="true" />
           <div className="tm-dotfield" aria-hidden="true" />
           <div className="tm-convo">
-            <div className="tm-ghost" aria-hidden="true">
-              <span style={{ width: "62%" }} />
-              <span style={{ width: "44%" }} />
-            </div>
+            <TraceField phase={tp.phase} status={tp.status} progress={tp.progress} accent={accent} />
             <ThoughtMatrix
               key={`${sid}-${run}-${speed}`}
               scenario={scenario}
@@ -68,6 +72,7 @@ export default function Piece() {
               cell={cell}
               accent={accent}
               reduced={reducedOS}
+              onPhase={onPhase}
             />
             <div className="tm-composer" aria-hidden="true">
               <span>Reply…</span>
