@@ -62,6 +62,8 @@ export function usePersistentState<T>(key: string, initial: T) {
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(`lab:${key}`);
+      // Hydrating from storage after mount is the point of this effect.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (raw !== null) setValue(JSON.parse(raw) as T);
     } catch {}
   }, [key]);
