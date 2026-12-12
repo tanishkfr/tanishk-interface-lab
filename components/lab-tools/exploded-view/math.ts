@@ -70,6 +70,93 @@ export function partProgress(
   return easeOutCubic(local);
 }
 
+/** Bounding sphere in camera basis relative to the orbit target (x right, y up, z toward camera). */
+export interface FitSphere {
+  x: number;
+  y: number;
+  z: number;
+  r: number;
+}
+
+export interface FitWindow {
+  /** Usable NDC rectangle (-1..1) the projected bounds must stay inside. */
+  xMin: number;
+  xMax: number;
+  yMin: number;
+  yMax: number;
+}
+
+export interface CameraFit {
+  distance: number;
+  panX: number;
+  panY: number;
+}
+
+/**
+ * Finds the closest camera distance (and a centring pan in the view plane) at which every
+ * bounding sphere projects inside `win`. Pure and cheap (bisection over a handful of spheres),
+ * so it can run every frame and keep every part in view at every explode value and aspect ratio.
+ */
+export function fitCameraToSpheres(
+  spheres: FitSphere[],
+  tanHalfFovV: number,
+  aspect: number,
+  win: FitWindow,
+  minDistance: number,
+  maxDistance = 240,
+): CameraFit {
+  if (spheres.length === 0) return { distance: minDistance, panX: 0, panY: 0 };
+  const kx = tanHalfFovV * aspect;
+  const ky = tanHalfFovV;
+
+  const solve = (D: number): { ok: boolean; panX: number; panY: number } => {
+    let loX = -Infinity;
+    let hiX = Infinity;
+    let loY = -Infinity;
+    let hiY = Infinity;
+    for (const s of spheres) {
+      const d = D - s.z;
+      const r = s.r * 1.04;
+      if (d <= r * 1.02) return { ok: false, panX: 0, panY: 0 };
+      loX = Math.max(loX, s.x + r - win.xMax * kx * d);
+      hiX = Math.min(hiX, s.x - r - win.xMin * kx * d);
+      loY = Math.max(loY, s.y + r - win.yMax * ky * d);
+      hiY = Math.min(hiY, s.y - r - win.yMin * ky * d);
+    }
+    const ok = loX <= hiX && loY <= hiY;
+    return { ok, panX: (loX + hiX) * 0.5, panY: (loY + hiY) * 0.5 };
+  };
+
+  const atMin = solve(minDistance);
+  if (atMin.ok) return { distance: minDistance, panX: atMin.panX, panY: atMin.panY };
+
+  let lo = minDistance;
+  let hi = maxDistance;
+  for (let i = 0; i < 28; i++) {
+    const mid = (lo + hi) * 0.5;
+    if (solve(mid).ok) hi = mid;
+    else lo = mid;
+  }
+  const best = solve(hi);
+  return { distance: hi, panX: best.panX, panY: best.panY };
+}
+
+/** Pixel insets -> NDC fit window for a stage of the given size. */
+export function insetsToWindow(
+  width: number,
+  height: number,
+  insets: { left: number; right: number; top: number; bottom: number },
+): FitWindow {
+  const w = Math.max(1, width);
+  const h = Math.max(1, height);
+  return {
+    xMin: -1 + (2 * insets.left) / w,
+    xMax: 1 - (2 * insets.right) / w,
+    yMin: -1 + (2 * insets.bottom) / h,
+    yMax: 1 - (2 * insets.top) / h,
+  };
+}
+
 /**
  * Computes an automatic explode direction and travel distance for an imported
  * GLB/GLTF mesh part based on its offset from the model center.

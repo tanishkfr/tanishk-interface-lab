@@ -93,13 +93,33 @@
   outline-offset: 2px;
 }
 
+/* Narrow stages: persistent callouts collapse to numbered chips; the name returns on hover or select */
+.ev-stage-wrap[data-ev-compact="true"] .ev-label:not([data-active="true"]) .ev-label-text {
+  display: none;
+}
+
+.ev-stage-wrap[data-ev-compact="true"] .ev-label:not([data-active="true"]) {
+  padding: 5px 8px;
+  justify-content: center;
+}
+
 .ev-label-index {
   opacity: 0.55;
   font-variant-numeric: tabular-nums;
 }
 
 .ev-label:hover .ev-label-index,
-.ev-label[data-active="true"] .ev-label-index {
+.ev-label[data-active="true"] /* Narrow stages: persistent callouts collapse to numbered chips; the name returns on hover or select */
+.ev-stage-wrap[data-ev-compact="true"] .ev-label:not([data-active="true"]) .ev-label-text {
+  display: none;
+}
+
+.ev-stage-wrap[data-ev-compact="true"] .ev-label:not([data-active="true"]) {
+  padding: 5px 8px;
+  justify-content: center;
+}
+
+.ev-label-index {
   opacity: 0.72;
 }
 

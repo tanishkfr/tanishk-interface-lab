@@ -229,7 +229,7 @@ export default function ExplodedViewPiece() {
   };
 
   const onScrubberKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const current = engineRef.current?.getCurrentT() ?? explodePct / 100;
+    const current = engineRef.current?.getTargetT() ?? explodePct / 100;
     let next: number | null = null;
     if (e.key === "ArrowUp" || e.key === "ArrowRight") next = clamp(current + 0.05, 0, 1);
     else if (e.key === "ArrowDown" || e.key === "ArrowLeft") next = clamp(current - 0.05, 0, 1);
@@ -387,7 +387,7 @@ export default function ExplodedViewPiece() {
             onClick={() => engineRef.current?.isolatePart(part.id)}
           >
             <span className="ev-label-index">{String(idx + 1).padStart(2, "0")}</span>
-            <span>{part.label}</span>
+            <span className="ev-label-text">{part.label}</span>
           </button>
         ))}
       </div>

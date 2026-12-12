@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import type { BuiltinProductId, PartSpec, ProductMeta } from "./types";
+import { rbox } from "./geo";
+import { buildChronograph } from "./watch";
 
 export interface BuiltPart {
   spec: PartSpec;
@@ -23,7 +25,7 @@ export const PRODUCT_CATALOG: Record<BuiltinProductId, ProductMeta> = {
     name: "Chronograph",
     subtitle: "Calibre 04 mechanical watch · 23 parts",
     partCountHint: 23,
-    defaultCamera: { azimuth: 0.58, elevation: 0.24, distance: 8.4, targetY: 0 },
+    defaultCamera: { azimuth: 0.78, elevation: 0.24, distance: 6.2, targetY: 0 },
   },
   switch: {
     id: "switch",
@@ -80,133 +82,6 @@ function makeBrushedMetalTexture(): THREE.CanvasTexture {
       }
     },
     false,
-  );
-}
-
-function makeGenevaStripesTexture(): THREE.CanvasTexture {
-  return makeCanvasTexture(
-    512,
-    512,
-    (ctx, w, h) => {
-      ctx.fillStyle = "#a8abb2";
-      ctx.fillRect(0, 0, w, h);
-      const bands = 10;
-      const bw = w / bands;
-      for (let i = 0; i < bands; i++) {
-        const g = ctx.createLinearGradient(i * bw, 0, (i + 1) * bw, 0);
-        g.addColorStop(0, "#7f838b");
-        g.addColorStop(0.5, "#d8dce3");
-        g.addColorStop(1, "#7b7f88");
-        ctx.fillStyle = g;
-        ctx.fillRect(i * bw, 0, bw, h);
-      }
-    },
-    true,
-  );
-}
-
-function makeWatchDialTexture(): THREE.CanvasTexture {
-  return makeCanvasTexture(
-    512,
-    512,
-    (ctx) => {
-      ctx.scale(0.5, 0.5);
-      const w = 1024;
-      const h = 1024;
-      const cx = w / 2;
-      const cy = h / 2;
-      const r = w * 0.48;
-
-      // Deep anthracite sunburst
-      const grad = ctx.createRadialGradient(cx - r * 0.15, cy - r * 0.15, r * 0.05, cx, cy, r);
-      grad.addColorStop(0, "#272a33");
-      grad.addColorStop(0.65, "#15171d");
-      grad.addColorStop(1, "#0d0e12");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
-
-      // Subtle concentric micro-grooves
-      ctx.strokeStyle = "rgba(255,255,255,0.03)";
-      ctx.lineWidth = 1;
-      for (let rad = r * 0.12; rad < r * 0.96; rad += 8) {
-        ctx.beginPath();
-        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-
-      // Outer minute track
-      for (let i = 0; i < 60; i++) {
-        const a = (i / 60) * Math.PI * 2 - Math.PI / 2;
-        const isHour = i % 5 === 0;
-        const r0 = isHour ? r * 0.78 : r * 0.87;
-        const r1 = r * 0.93;
-        ctx.strokeStyle = isHour ? "#e8e6de" : "rgba(232,230,222,0.45)";
-        ctx.lineWidth = isHour ? 7 : 2.5;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
-        ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
-        ctx.stroke();
-
-        // Acid-yellow accent dot at 12 o'clock
-        if (i === 0) {
-          ctx.fillStyle = "#e5e94b";
-          ctx.beginPath();
-          ctx.arc(cx, cy - r * 0.72, 11, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      // Brand & calibre markings
-      ctx.fillStyle = "#f2f1ea";
-      ctx.font = "700 38px sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("LAB · 04", cx, cy - r * 0.42);
-
-      ctx.fillStyle = "rgba(242,241,234,0.58)";
-      ctx.font = "500 20px monospace";
-      ctx.fillText("CHRONOGRAPH", cx, cy - r * 0.32);
-
-      ctx.fillStyle = "rgba(242,241,234,0.42)";
-      ctx.font = "500 17px monospace";
-      ctx.fillText("AUTOMATIC · 28,800 VPH", cx, cy + r * 0.74);
-    },
-    true,
-  );
-}
-
-function makeSubdialTexture(): THREE.CanvasTexture {
-  return makeCanvasTexture(
-    256,
-    256,
-    (ctx, w, h) => {
-      const cx = w / 2;
-      const cy = h / 2;
-      const r = w * 0.46;
-      ctx.fillStyle = "#101217";
-      ctx.fillRect(0, 0, w, h);
-
-      ctx.strokeStyle = "rgba(255,255,255,0.06)";
-      ctx.lineWidth = 1.5;
-      for (let rad = 16; rad < r; rad += 8) {
-        ctx.beginPath();
-        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-
-      for (let i = 0; i < 12; i++) {
-        const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
-        const major = i % 3 === 0;
-        ctx.strokeStyle = major ? "#f0efe8" : "rgba(240,239,232,0.45)";
-        ctx.lineWidth = major ? 4 : 2;
-        ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(a) * r * (major ? 0.68 : 0.78), cy + Math.sin(a) * r * (major ? 0.68 : 0.78));
-        ctx.lineTo(cx + Math.cos(a) * r * 0.94, cy + Math.sin(a) * r * 0.94);
-        ctx.stroke();
-      }
-    },
-    true,
   );
 }
 
@@ -267,75 +142,6 @@ export function makeContactShadowTexture(): THREE.CanvasTexture {
 
 /* ───────────────────────── Geometry Helpers ───────────────────────── */
 
-function createGearGeometry(
-  teeth: number,
-  outerRadius: number,
-  rootRadius: number,
-  holeRadius: number,
-  depth: number,
-): THREE.ExtrudeGeometry {
-  const shape = new THREE.Shape();
-  const step = (Math.PI * 2) / teeth;
-
-  for (let i = 0; i < teeth; i++) {
-    const a0 = i * step;
-    const a1 = a0 + step * 0.18;
-    const a2 = a0 + step * 0.46;
-    const a3 = a0 + step * 0.64;
-
-    const x0 = Math.cos(a0) * rootRadius;
-    const y0 = Math.sin(a0) * rootRadius;
-    if (i === 0) shape.moveTo(x0, y0);
-    else shape.lineTo(x0, y0);
-
-    shape.lineTo(Math.cos(a1) * outerRadius, Math.sin(a1) * outerRadius);
-    shape.lineTo(Math.cos(a2) * outerRadius, Math.sin(a2) * outerRadius);
-    shape.lineTo(Math.cos(a3) * rootRadius, Math.sin(a3) * rootRadius);
-  }
-  shape.closePath();
-
-  if (holeRadius > 0.005) {
-    const hole = new THREE.Path();
-    hole.absarc(0, 0, holeRadius, 0, Math.PI * 2, true);
-    shape.holes.push(hole);
-  }
-
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth,
-    bevelEnabled: true,
-    bevelSegments: 2,
-    steps: 1,
-    bevelSize: Math.min(0.008, depth * 0.22),
-    bevelThickness: Math.min(0.008, depth * 0.22),
-  });
-  geo.center();
-  return geo;
-}
-
-function createRingGeometry(
-  outerR: number,
-  innerR: number,
-  depth: number,
-  bevel = 0.014,
-): THREE.ExtrudeGeometry {
-  const shape = new THREE.Shape();
-  shape.absarc(0, 0, outerR, 0, Math.PI * 2, false);
-  const hole = new THREE.Path();
-  hole.absarc(0, 0, innerR, 0, Math.PI * 2, true);
-  shape.holes.push(hole);
-
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth,
-    curveSegments: 56,
-    bevelEnabled: bevel > 0,
-    bevelSegments: 3,
-    bevelSize: bevel,
-    bevelThickness: bevel,
-  });
-  geo.center();
-  return geo;
-}
-
 class HelixCurve extends THREE.Curve<THREE.Vector3> {
   private radius: number;
   private height: number;
@@ -356,713 +162,6 @@ class HelixCurve extends THREE.Curve<THREE.Vector3> {
       Math.sin(angle) * this.radius,
     );
   }
-}
-
-/* ───────────────────────── 1. Chronograph Watch (23 parts) ───────────────────────── */
-
-function buildChronograph(): BuiltProduct {
-  const root = new THREE.Group();
-  const parts: BuiltPart[] = [];
-
-  const brushedTex = makeBrushedMetalTexture();
-  const genevaTex = makeGenevaStripesTexture();
-  const dialTex = makeWatchDialTexture();
-  const subdialTex = makeSubdialTexture();
-
-  const matTitanium = new THREE.MeshPhysicalMaterial({
-    color: "#c6cad2",
-    metalness: 0.92,
-    roughness: 0.26,
-    roughnessMap: brushedTex,
-    clearcoat: 0.25,
-    clearcoatRoughness: 0.22,
-  });
-  const matPolishedSteel = new THREE.MeshPhysicalMaterial({
-    color: "#e6e9ef",
-    metalness: 0.96,
-    roughness: 0.12,
-    clearcoat: 0.5,
-  });
-  const matCeramicDark = new THREE.MeshPhysicalMaterial({
-    color: "#1b1d23",
-    metalness: 0.25,
-    roughness: 0.18,
-    clearcoat: 0.85,
-    clearcoatRoughness: 0.12,
-  });
-  const matBrass = new THREE.MeshPhysicalMaterial({
-    color: "#d8b268",
-    metalness: 0.92,
-    roughness: 0.22,
-    clearcoat: 0.2,
-  });
-  const matRoseGold = new THREE.MeshPhysicalMaterial({
-    color: "#d49a74",
-    metalness: 0.9,
-    roughness: 0.2,
-  });
-  const matRuby = new THREE.MeshPhysicalMaterial({
-    color: "#e0245e",
-    metalness: 0.15,
-    roughness: 0.08,
-    clearcoat: 1.0,
-    emissive: "#5c0822",
-    emissiveIntensity: 0.55,
-  });
-  const matMovementPlate = new THREE.MeshPhysicalMaterial({
-    map: genevaTex,
-    color: "#d2d6de",
-    metalness: 0.88,
-    roughness: 0.3,
-  });
-  const matDial = new THREE.MeshPhysicalMaterial({
-    map: dialTex,
-    metalness: 0.35,
-    roughness: 0.42,
-    clearcoat: 0.2,
-  });
-  const matSubdial = new THREE.MeshPhysicalMaterial({
-    map: subdialTex,
-    metalness: 0.3,
-    roughness: 0.45,
-  });
-  const matAccent = new THREE.MeshPhysicalMaterial({
-    color: "#e5e94b",
-    metalness: 0.2,
-    roughness: 0.28,
-    emissive: "#595c14",
-    emissiveIntensity: 0.35,
-  });
-  const matSapphire = new THREE.MeshPhysicalMaterial({
-    color: "#d4e4ff",
-    metalness: 0.06,
-    roughness: 0.04,
-    transparent: true,
-    opacity: 0.28,
-    depthWrite: false,
-    ior: 1.77,
-    reflectivity: 1.0,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.03,
-    envMapIntensity: 2.2,
-  });
-  const matStrap = new THREE.MeshPhysicalMaterial({
-    color: "#22252d",
-    metalness: 0.15,
-    roughness: 0.58,
-    clearcoat: 0.1,
-  });
-
-  const addPart = (spec: PartSpec, build: (g: THREE.Group) => void, rest: [number, number, number] = [0, 0, 0]) => {
-    const g = new THREE.Group();
-    g.name = spec.id;
-    g.position.set(rest[0], rest[1], rest[2]);
-    build(g);
-    root.add(g);
-    parts.push({ spec, object: g, restPosition: new THREE.Vector3(...rest) });
-  };
-
-  // 1. Exhibition Caseback
-  addPart(
-    {
-      id: "case-back",
-      label: "Exhibition Caseback",
-      detail: "Screw-down Grade 5 titanium ring with flat sapphire exhibition window.",
-      material: "Titanium + Sapphire",
-      dir: [0, 0, -1],
-      distance: 2.35,
-      order: 9,
-      preferredSide: -1,
-      showLabel: true,
-    },
-    (g) => {
-      const ring = new THREE.Mesh(createRingGeometry(1.06, 0.78, 0.09, 0.018), matTitanium);
-      g.add(ring);
-      const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.79, 0.79, 0.035, 48), matSapphire);
-      glass.rotation.x = Math.PI / 2;
-      g.add(glass);
-    },
-    [0, 0, -0.34],
-  );
-
-  // 2. Oscillating Rotor
-  addPart(
-    {
-      id: "rotor",
-      label: "Skeleton Rotor",
-      detail: "Bi-directional tungsten-rimmed winding weight on ceramic ball bearings.",
-      material: "Brushed Brass",
-      dir: [0, 0, -1],
-      distance: 1.9,
-      order: 8,
-      preferredSide: -1,
-      showLabel: true,
-    },
-    (g) => {
-      const shape = new THREE.Shape();
-      shape.absarc(0, 0, 0.74, -Math.PI * 0.88, -Math.PI * 0.12, false);
-      shape.lineTo(0.16, -0.05);
-      shape.absarc(0, 0, 0.16, 0, Math.PI * 2, false);
-      shape.closePath();
-      const body = new THREE.Mesh(
-        new THREE.ExtrudeGeometry(shape, { depth: 0.045, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008 }),
-        matBrass,
-      );
-      body.geometry.center();
-      body.position.y = -0.22;
-      g.add(body);
-      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.08, 28), matPolishedSteel);
-      hub.rotation.x = Math.PI / 2;
-      g.add(hub);
-    },
-    [0, 0, -0.24],
-  );
-
-  // 3. Movement Mainplate
-  addPart(
-    {
-      id: "movement-plate",
-      label: "Calibre Mainplate",
-      detail: "Rhodium-plated brass bridge finished with vertical Cotes de Geneve.",
-      material: "Rhodium Brass",
-      dir: [0, 0, -1],
-      distance: 1.45,
-      order: 7,
-      preferredSide: -1,
-      showLabel: true,
-    },
-    (g) => {
-      const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.86, 0.08, 56), matMovementPlate);
-      plate.rotation.x = Math.PI / 2;
-      g.add(plate);
-      // 3 jewel chatons
-      for (const [jx, jy] of [[-0.28, 0.25], [0.32, 0.18], [0.0, -0.32]]) {
-        const jewel = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.095, 20), matRuby);
-        jewel.rotation.x = Math.PI / 2;
-        jewel.position.set(jx, jy, 0);
-        g.add(jewel);
-      }
-    },
-    [0, 0, -0.15],
-  );
-
-  // 4. Mainspring Barrel
-  addPart(
-    {
-      id: "mainspring-barrel",
-      label: "Mainspring Barrel",
-      detail: "68-hour power reserve drum housing a high-torque alloy mainspring.",
-      material: "Machined Brass",
-      dir: [-0.22, 0.18, -0.95],
-      distance: 1.15,
-      order: 6,
-      preferredSide: -1,
-      showLabel: false,
-    },
-    (g) => {
-      const gear = new THREE.Mesh(createGearGeometry(28, 0.34, 0.29, 0.08, 0.065), matBrass);
-      g.add(gear);
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.085, 32), matPolishedSteel);
-      cap.rotation.x = Math.PI / 2;
-      g.add(cap);
-    },
-    [-0.28, 0.26, -0.07],
-  );
-
-  // 5. Center Gear Train
-  addPart(
-    {
-      id: "gear-train-center",
-      label: "Center Wheel",
-      detail: "Primary drive wheel transmitting torque from barrel to escapement.",
-      material: "Gilded Brass",
-      dir: [0, 0, -1],
-      distance: 0.92,
-      order: 5,
-      preferredSide: -1,
-      showLabel: true,
-    },
-    (g) => {
-      const gear = new THREE.Mesh(createGearGeometry(24, 0.3, 0.25, 0.07, 0.045), matBrass);
-      g.add(gear);
-      const pinion = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.13, 20), matPolishedSteel);
-      pinion.rotation.x = Math.PI / 2;
-      g.add(pinion);
-    },
-    [0.02, 0.0, -0.06],
-  );
-
-  // 6. Escape Wheel
-  addPart(
-    {
-      id: "gear-train-escape",
-      label: "Escapement Wheel",
-      detail: "18-tooth Swiss lever escapement metering energy at 4 Hz.",
-      material: "Rose Gold Alloy",
-      dir: [0.24, 0.12, -0.96],
-      distance: 1.12,
-      order: 6,
-      preferredSide: 1,
-      showLabel: false,
-    },
-    (g) => {
-      const gear = new THREE.Mesh(createGearGeometry(18, 0.23, 0.17, 0.05, 0.04), matRoseGold);
-      g.add(gear);
-      const ruby = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.07, 16), matRuby);
-      ruby.rotation.x = Math.PI / 2;
-      g.add(ruby);
-    },
-    [0.34, 0.18, -0.07],
-  );
-
-  // 7. Balance Wheel
-  addPart(
-    {
-      id: "balance-wheel",
-      label: "Balance Wheel",
-      detail: "Free-sprung Glucydur oscillator with concentric hairspring coil.",
-      material: "Gold + Silicon",
-      dir: [0.16, -0.22, -0.96],
-      distance: 1.24,
-      order: 6,
-      preferredSide: 1,
-      showLabel: true,
-    },
-    (g) => {
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.028, 16, 40), matBrass);
-      g.add(rim);
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.035, 0.028), matBrass);
-      g.add(bar);
-      const spring = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.01, 10, 32), matPolishedSteel);
-      spring.position.z = 0.025;
-      g.add(spring);
-      const jewel = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.08, 18), matRuby);
-      jewel.rotation.x = Math.PI / 2;
-      g.add(jewel);
-    },
-    [0.14, -0.34, -0.08],
-  );
-
-  // 8. Middle Case (Anchor = order 0)
-  addPart(
-    {
-      id: "case-middle",
-      label: "Titanium Case",
-      detail: "CNC-milled 41mm monobloc case with chamfered integrated lugs.",
-      material: "Brushed Titanium",
-      dir: [0, 0, 0],
-      distance: 0,
-      order: 0,
-      preferredSide: -1,
-      showLabel: true,
-    },
-    (g) => {
-      const barrel = new THREE.Mesh(createRingGeometry(1.12, 0.9, 0.44, 0.032), matTitanium);
-      g.add(barrel);
-      // 4 sculpted lugs
-      const lugGeo = new THREE.BoxGeometry(0.22, 0.44, 0.28);
-      for (const sx of [-1, 1]) {
-        for (const sy of [-1, 1]) {
-          const lug = new THREE.Mesh(lugGeo, matTitanium);
-          lug.position.set(sx * 0.62, sy * 1.06, -0.04);
-          lug.rotation.z = sx * sy * -0.18;
-          g.add(lug);
-        }
-      }
-      // Crown guard
-      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.56, 0.26), matTitanium);
-      guard.position.set(1.12, 0, 0);
-      g.add(guard);
-    },
-    [0, 0, 0],
-  );
-
-  // 9. Winding Crown
-  addPart(
-    {
-      id: "crown",
-      label: "Knurled Crown",
-      detail: "Twin-gasket screw-down winding crown with fluted grip and stem.",
-      material: "Polished Steel",
-      dir: [1, 0, 0],
-      distance: 1.15,
-      order: 5,
-      preferredSide: 1,
-      showLabel: true,
-    },
-    (g) => {
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.42, 16), matPolishedSteel);
-      stem.rotation.z = Math.PI / 2;
-      stem.position.x = -0.18;
-      g.add(stem);
-      const head = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.16, 24), matPolishedSteel);
-      head.rotation.z = Math.PI / 2;
-      head.position.x = 0.08;
-      g.add(head);
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.03, 24), matAccent);
-      cap.rotation.z = Math.PI / 2;
-      cap.position.x = 0.165;
-      g.add(cap);
-    },
-    [1.24, 0, 0],
-  );
-
-  // 10. Start/Stop Pusher (2 o'clock)
-  addPart(
-    {
-      id: "pusher-start",
-      label: "Start Pusher",
-      detail: "Column-wheel chronograph start/stop actuator at 2 o'clock.",
-      material: "Polished Steel",
-      dir: [0.86, 0.5, 0],
-      distance: 0.95,
-      order: 4,
-      preferredSide: 1,
-      showLabel: false,
-    },
-    (g) => {
-      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.22, 16), matPolishedSteel);
-      pin.rotation.z = -Math.PI / 3;
-      g.add(pin);
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.095, 0.11, 20), matPolishedSteel);
-      cap.rotation.z = -Math.PI / 3;
-      cap.position.set(0.1, 0.058, 0);
-      g.add(cap);
-    },
-    [1.04, 0.58, 0],
-  );
-
-  // 11. Reset Pusher (4 o'clock)
-  addPart(
-    {
-      id: "pusher-reset",
-      label: "Reset Pusher",
-      detail: "Flyback zero-reset pusher actuating the heart-cam hammer.",
-      material: "Polished Steel",
-      dir: [0.86, -0.5, 0],
-      distance: 0.95,
-      order: 4,
-      preferredSide: 1,
-      showLabel: false,
-    },
-    (g) => {
-      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.22, 16), matPolishedSteel);
-      pin.rotation.z = Math.PI / 3;
-      g.add(pin);
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.095, 0.11, 20), matPolishedSteel);
-      cap.rotation.z = Math.PI / 3;
-      cap.position.set(0.1, -0.058, 0);
-      g.add(cap);
-    },
-    [1.04, -0.58, 0],
-  );
-
-  // 12. Main Dial
-  addPart(
-    {
-      id: "dial",
-      label: "Sunburst Dial",
-      detail: "Galvanic obsidian brass dial with baton indices and railway track.",
-      material: "Galvanic Brass",
-      dir: [0, 0, 1],
-      distance: 0.72,
-      order: 4,
-      preferredSide: -1,
-      showLabel: true,
-    },
-    (g) => {
-      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.89, 0.89, 0.04, 64), matDial);
-      disc.rotation.x = Math.PI / 2;
-      g.add(disc);
-    },
-    [0, 0, 0.11],
-  );
-
-  // 13-15. Three Sub-dials (9, 3, 6 o'clock)
-  const subdialDefs: Array<{ id: string; label: string; detail: string; pos: [number, number, number]; handAngle: number }> = [
-    {
-      id: "subdial-seconds",
-      label: "Running Seconds",
-      detail: "Recessed 9 o'clock constant-seconds register with concentric guilloche.",
-      pos: [-0.42, 0.0, 0.145],
-      handAngle: 0.8,
-    },
-    {
-      id: "subdial-minutes",
-      label: "30-Min Counter",
-      detail: "3 o'clock elapsed chronograph minutes register with instant jump.",
-      pos: [0.42, 0.0, 0.145],
-      handAngle: -1.1,
-    },
-    {
-      id: "subdial-hours",
-      label: "12-Hour Counter",
-      detail: "6 o'clock continuous hour totalizer for long-duration timing.",
-      pos: [0.0, -0.42, 0.145],
-      handAngle: 2.2,
-    },
-  ];
-
-  subdialDefs.forEach((sd, idx) => {
-    addPart(
-      {
-        id: sd.id,
-        label: sd.label,
-        detail: sd.detail,
-        material: "Guilloche Alloy",
-        dir: [sd.pos[0] * 0.25, sd.pos[1] * 0.25, 1],
-        distance: 1.02 + idx * 0.06,
-        order: 5,
-        preferredSide: idx === 0 ? -1 : 1,
-        showLabel: false,
-      },
-      (g) => {
-        const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.025, 36), matSubdial);
-        disc.rotation.x = Math.PI / 2;
-        g.add(disc);
-        const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.014, 12, 36), matPolishedSteel);
-        bezel.position.z = 0.012;
-        g.add(bezel);
-        const needle = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.17, 0.012), matPolishedSteel);
-        needle.position.set(0, 0.06, 0.022);
-        const pivot = new THREE.Group();
-        pivot.rotation.z = sd.handAngle;
-        pivot.add(needle);
-        g.add(pivot);
-      },
-      sd.pos,
-    );
-  });
-
-  // 16. Chapter Ring
-  addPart(
-    {
-      id: "chapter-ring",
-      label: "Chapter Ring",
-      detail: "Angled inner rehaut ring bridging dial edge and sapphire crystal.",
-      material: "Anodized Alloy",
-      dir: [0, 0, 1],
-      distance: 1.24,
-      order: 6,
-      preferredSide: 1,
-      showLabel: false,
-    },
-    (g) => {
-      const ring = new THREE.Mesh(createRingGeometry(0.93, 0.84, 0.065, 0.008), matCeramicDark);
-      g.add(ring);
-    },
-    [0, 0, 0.16],
-  );
-
-  // 17. Hour Hand
-  addPart(
-    {
-      id: "hand-hour",
-      label: "Hour Hand",
-      detail: "Diamond-faceted sword hour hand with Super-LumiNova center channel.",
-      material: "Rhodium Steel",
-      dir: [0, 0, 1],
-      distance: 1.46,
-      order: 7,
-      preferredSide: -1,
-      showLabel: false,
-    },
-    (g) => {
-      const pivot = new THREE.Group();
-      pivot.rotation.z = 0.95; // ~10:10 aesthetic
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.48, 0.016), matPolishedSteel);
-      blade.position.y = 0.2;
-      pivot.add(blade);
-      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.03, 20), matPolishedSteel);
-      hub.rotation.x = Math.PI / 2;
-      pivot.add(hub);
-      g.add(pivot);
-    },
-    [0, 0, 0.19],
-  );
-
-  // 18. Minute Hand
-  addPart(
-    {
-      id: "hand-minute",
-      label: "Minute Hand",
-      detail: "Extended lance minute hand sweeping cleanly to the outer minute track.",
-      material: "Rhodium Steel",
-      dir: [0, 0, 1],
-      distance: 1.66,
-      order: 7,
-      preferredSide: 1,
-      showLabel: false,
-    },
-    (g) => {
-      const pivot = new THREE.Group();
-      pivot.rotation.z = -1.02; // ~10:10 aesthetic
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.72, 0.016), matPolishedSteel);
-      blade.position.y = 0.31;
-      pivot.add(blade);
-      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.034, 20), matPolishedSteel);
-      hub.rotation.x = Math.PI / 2;
-      pivot.add(hub);
-      g.add(pivot);
-    },
-    [0, 0, 0.215],
-  );
-
-  // 19. Chronograph Seconds Hand
-  addPart(
-    {
-      id: "hand-chrono",
-      label: "Chronograph Hand",
-      detail: "Counterweighted central sweep seconds hand lacquered in acid yellow.",
-      material: "Lacquered Steel",
-      dir: [0, 0, 1],
-      distance: 1.88,
-      order: 8,
-      preferredSide: 1,
-      showLabel: true,
-    },
-    (g) => {
-      const pivot = new THREE.Group();
-      pivot.rotation.z = -0.18;
-      const needle = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.92, 0.014), matAccent);
-      needle.position.y = 0.24;
-      pivot.add(needle);
-      const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.018, 20), matAccent);
-      tail.rotation.x = Math.PI / 2;
-      tail.position.y = -0.22;
-      pivot.add(tail);
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.04, 20), matAccent);
-      cap.rotation.x = Math.PI / 2;
-      pivot.add(cap);
-      g.add(pivot);
-    },
-    [0, 0, 0.24],
-  );
-
-  // 20. Tachymeter Bezel
-  addPart(
-    {
-      id: "bezel",
-      label: "Ceramic Bezel",
-      detail: "Scratch-proof matte ceramic tachymeter ring press-fitted to the case.",
-      material: "Zirconia Ceramic",
-      dir: [0, 0, 1],
-      distance: 2.2,
-      order: 9,
-      preferredSide: 1,
-      showLabel: true,
-    },
-    (g) => {
-      const ring = new THREE.Mesh(createRingGeometry(1.13, 0.91, 0.11, 0.022), matCeramicDark);
-      g.add(ring);
-      // 12 subtle metallic index pips around bezel
-      for (let i = 0; i < 12; i++) {
-        const a = (i / 12) * Math.PI * 2;
-        const pip = new THREE.Mesh(
-          new THREE.BoxGeometry(i % 3 === 0 ? 0.075 : 0.04, 0.02, 0.02),
-          matPolishedSteel,
-        );
-        pip.position.set(Math.cos(a) * 1.02, Math.sin(a) * 1.02, 0.068);
-        pip.rotation.z = a;
-        g.add(pip);
-      }
-    },
-    [0, 0, 0.25],
-  );
-
-  // 21. Domed Sapphire Crystal
-  addPart(
-    {
-      id: "crystal",
-      label: "Sapphire Crystal",
-      detail: "Double-domed synthetic sapphire with dual-side anti-reflective coating.",
-      material: "Sapphire (IOR 1.77)",
-      dir: [0, 0, 1],
-      distance: 2.65,
-      order: 10,
-      preferredSide: 1,
-      showLabel: true,
-    },
-    (g) => {
-      const dome = new THREE.Mesh(
-        new THREE.SphereGeometry(0.94, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.24),
-        matSapphire,
-      );
-      dome.rotation.x = Math.PI / 2;
-      dome.position.z = -0.68;
-      g.add(dome);
-      const edge = new THREE.Mesh(new THREE.TorusGeometry(0.89, 0.018, 14, 56), matPolishedSteel);
-      edge.position.z = 0.02;
-      g.add(edge);
-    },
-    [0, 0, 0.31],
-  );
-
-  // 22. Upper Strap Links
-  addPart(
-    {
-      id: "strap-top",
-      label: "Upper Strap Links",
-      detail: "Articulated three-link fluoroelastomer & brushed titanium end-links.",
-      material: "FKM + Titanium",
-      dir: [0, 1, -0.1],
-      distance: 1.25,
-      order: 6,
-      preferredSide: -1,
-      showLabel: true,
-    },
-    (g) => {
-      for (let i = 0; i < 4; i++) {
-        const link = new THREE.Mesh(new THREE.BoxGeometry(0.84 - i * 0.04, 0.24, 0.14), matStrap);
-        link.position.set(0, i * 0.27, -i * 0.045);
-        link.rotation.x = i * 0.12;
-        g.add(link);
-        const center = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.155), matTitanium);
-        center.position.copy(link.position);
-        center.rotation.copy(link.rotation);
-        g.add(center);
-      }
-    },
-    [0, 1.26, -0.06],
-  );
-
-  // 23. Lower Strap Links
-  addPart(
-    {
-      id: "strap-bottom",
-      label: "Lower Strap & Clasp",
-      detail: "Tapered lower bracelet segment with micro-adjust deployant buckle.",
-      material: "FKM + Titanium",
-      dir: [0, -1, -0.1],
-      distance: 1.25,
-      order: 6,
-      preferredSide: -1,
-      showLabel: false,
-    },
-    (g) => {
-      for (let i = 0; i < 4; i++) {
-        const link = new THREE.Mesh(new THREE.BoxGeometry(0.84 - i * 0.04, 0.24, 0.14), matStrap);
-        link.position.set(0, -i * 0.27, -i * 0.045);
-        link.rotation.x = -i * 0.12;
-        g.add(link);
-        const center = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.155), matTitanium);
-        center.position.copy(link.position);
-        center.rotation.copy(link.rotation);
-        g.add(center);
-      }
-    },
-    [0, -1.26, -0.06],
-  );
-
-  return {
-    id: "chronograph",
-    name: PRODUCT_CATALOG.chronograph.name,
-    root,
-    parts,
-    defaultCamera: PRODUCT_CATALOG.chronograph.defaultCamera,
-    shadowY: -2.05,
-    shadowScale: 4.4,
-  };
 }
 
 /* ───────────────────────── 2. Mechanical Keyboard Switch (11 parts) ───────────────────────── */
@@ -1156,7 +255,7 @@ function buildSwitch(): BuiltProduct {
       showLabel: true,
     },
     (g) => {
-      const pinGeo = new THREE.BoxGeometry(0.08, 0.38, 0.035);
+      const pinGeo = rbox(0.08, 0.38, 0.035, 0.03, 2);
       const p1 = new THREE.Mesh(pinGeo, matCopper);
       p1.position.set(-0.28, 0, -0.22);
       const p2 = new THREE.Mesh(pinGeo, matCopper);
@@ -1180,7 +279,7 @@ function buildSwitch(): BuiltProduct {
       showLabel: true,
     },
     (g) => {
-      const base = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.48, 1.32), matNylonDark);
+      const base = new THREE.Mesh(rbox(1.32, 0.48, 1.32, 0.03, 2), matNylonDark);
       g.add(base);
       const centerPost = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.28, 28), matNylonDark);
       centerPost.position.y = -0.32;
@@ -1206,9 +305,9 @@ function buildSwitch(): BuiltProduct {
       showLabel: true,
     },
     (g) => {
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.56, 0.38), matCopper);
+      const blade = new THREE.Mesh(rbox(0.05, 0.56, 0.38, 0.03, 2), matCopper);
       g.add(blade);
-      const tab = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 0.14), matCopper);
+      const tab = new THREE.Mesh(rbox(0.18, 0.08, 0.14, 0.03, 2), matCopper);
       tab.position.set(-0.08, 0.18, 0);
       g.add(tab);
     },
@@ -1229,10 +328,10 @@ function buildSwitch(): BuiltProduct {
       showLabel: true,
     },
     (g) => {
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.52, 0.34), matCopper);
+      const blade = new THREE.Mesh(rbox(0.045, 0.52, 0.34, 0.03, 2), matCopper);
       blade.rotation.z = -0.14;
       g.add(blade);
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 0.18), matCopper);
+      const arm = new THREE.Mesh(rbox(0.24, 0.06, 0.18, 0.03, 2), matCopper);
       arm.position.set(0.11, 0.12, 0);
       arm.rotation.z = 0.32;
       g.add(arm);
@@ -1275,17 +374,17 @@ function buildSwitch(): BuiltProduct {
       showLabel: true,
     },
     (g) => {
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.44, 0.56), matStem);
+      const body = new THREE.Mesh(rbox(0.62, 0.44, 0.56, 0.03, 2), matStem);
       g.add(body);
-      const railL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.48, 0.2), matStem);
+      const railL = new THREE.Mesh(rbox(0.1, 0.48, 0.2, 0.03, 2), matStem);
       railL.position.x = -0.34;
       const railR = railL.clone();
       railR.position.x = 0.34;
       g.add(railL, railR);
       // MX '+' cross post
-      const crossA = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.42, 0.1), matStem);
+      const crossA = new THREE.Mesh(rbox(0.36, 0.42, 0.1, 0.03, 2), matStem);
       crossA.position.y = 0.4;
-      const crossB = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.42, 0.36), matStem);
+      const crossB = new THREE.Mesh(rbox(0.1, 0.42, 0.36, 0.03, 2), matStem);
       crossB.position.y = 0.4;
       g.add(crossA, crossB);
     },
@@ -1306,7 +405,7 @@ function buildSwitch(): BuiltProduct {
       showLabel: false,
     },
     (g) => {
-      const pipe = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.38, 0.18), matDiffuser);
+      const pipe = new THREE.Mesh(rbox(0.42, 0.38, 0.18, 0.03, 2), matDiffuser);
       g.add(pipe);
     },
     [0, 0.12, 0.46],
@@ -1332,10 +431,10 @@ function buildSwitch(): BuiltProduct {
       );
       walls.rotation.y = Math.PI / 4;
       g.add(walls);
-      const collar = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.08, 0.96), matSmokedPoly);
+      const collar = new THREE.Mesh(rbox(0.96, 0.08, 0.96, 0.03, 2), matSmokedPoly);
       collar.position.y = 0.26;
       g.add(collar);
-      const rim = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.1, 1.36), matSmokedPoly);
+      const rim = new THREE.Mesh(rbox(1.36, 0.1, 1.36, 0.03, 2), matSmokedPoly);
       rim.position.y = -0.26;
       g.add(rim);
     },
@@ -1377,7 +476,7 @@ function buildSwitch(): BuiltProduct {
       showLabel: false,
     },
     (g) => {
-      const core = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.16, 0.94), matStem);
+      const core = new THREE.Mesh(rbox(0.94, 0.16, 0.94, 0.03, 2), matStem);
       g.add(core);
       const socket = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.34, 24), matStem);
       socket.position.y = -0.2;
@@ -1406,7 +505,7 @@ function buildSwitch(): BuiltProduct {
       );
       skirt.rotation.y = Math.PI / 4;
       g.add(skirt);
-      const top = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.08, 1.06), [
+      const top = new THREE.Mesh(rbox(1.06, 0.08, 1.06, 0.03, 2), [
         matKeycapSide,
         matKeycapSide,
         matKeycapTop,
@@ -1792,7 +891,7 @@ function buildLamp(): BuiltProduct {
 export function buildBuiltinProduct(id: BuiltinProductId): BuiltProduct {
   switch (id) {
     case "chronograph":
-      return buildChronograph();
+      return buildChronograph(PRODUCT_CATALOG.chronograph);
     case "switch":
       return buildSwitch();
     case "lamp":

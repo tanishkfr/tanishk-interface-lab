@@ -5,6 +5,8 @@ import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import {
   buildEmbedHtml,
   computeAutoExplode,
+  fitCameraToSpheres,
+  insetsToWindow,
   layoutLabels,
   partProgress,
   stepCriticalSpring,
@@ -172,4 +174,46 @@ test("GLB round-trip: exports a multi-part .glb via GLTFExporter and loads it in
 
   disposeObject3D(loaded.root);
   disposeObject3D(assembly);
+});
+
+test("fitCameraToSpheres keeps every sphere inside the window for any aspect ratio", () => {
+  const spheres = [
+    { x: -2.6, y: 0.4, z: 1.8, r: 1.2 },
+    { x: 2.4, y: -0.3, z: -2.2, r: 1.1 },
+    { x: 0.2, y: 2.9, z: 0.1, r: 0.6 },
+    { x: -0.1, y: -2.9, z: 0.2, r: 0.6 },
+  ];
+  const tanHalf = Math.tan((30 * Math.PI) / 360);
+  for (const [w, h] of [
+    [998, 648],
+    [358, 523],
+    [1920, 700],
+  ]) {
+    const win = insetsToWindow(w, h, { left: 40, right: 60, top: 50, bottom: 40 });
+    const aspect = w / h;
+    const fit = fitCameraToSpheres(spheres, tanHalf, aspect, win, 3);
+    for (const s of spheres) {
+      const d = fit.distance - s.z;
+      assert.ok(d > s.r, "camera must stay outside every sphere");
+      const nx = (s.x - fit.panX) / (d * tanHalf * aspect);
+      const ny = (s.y - fit.panY) / (d * tanHalf);
+      const rx = s.r / (d * tanHalf * aspect);
+      const ry = s.r / (d * tanHalf);
+      assert.ok(nx - rx >= win.xMin - 1e-6 && nx + rx <= win.xMax + 1e-6, `x out of window at ${w}x${h}`);
+      assert.ok(ny - ry >= win.yMin - 1e-6 && ny + ry <= win.yMax + 1e-6, `y out of window at ${w}x${h}`);
+    }
+  }
+});
+
+test("fitCameraToSpheres is monotonic: a more spread-out explosion never moves the camera closer", () => {
+  const tanHalf = Math.tan((30 * Math.PI) / 360);
+  const win = insetsToWindow(900, 600, { left: 20, right: 20, top: 20, bottom: 20 });
+  const build = (spread: number) => [
+    { x: -spread, y: 0, z: 0, r: 0.5 },
+    { x: spread, y: 0, z: 0, r: 0.5 },
+  ];
+  const near = fitCameraToSpheres(build(1), tanHalf, 1.5, win, 2).distance;
+  const far = fitCameraToSpheres(build(3), tanHalf, 1.5, win, 2).distance;
+  assert.ok(far > near);
+  assert.deepEqual(fitCameraToSpheres([], tanHalf, 1.5, win, 4), { distance: 4, panX: 0, panY: 0 });
 });

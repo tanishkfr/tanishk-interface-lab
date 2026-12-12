@@ -1,17 +1,28 @@
 import * as THREE from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { disposeObject3D, type LoadedCustomProduct } from "./gltf";
-import { clamp, layoutLabels, lerp, partProgress, stepCriticalSpring } from "./math";
 import {
-  buildBuiltinProduct,
-  makeContactShadowTexture,
-  type BuiltPart,
-  type BuiltProduct,
-} from "./products";
+  clamp,
+  fitCameraToSpheres,
+  insetsToWindow,
+  layoutLabels,
+  lerp,
+  partProgress,
+  stepCriticalSpring,
+  type FitSphere,
+} from "./math";
+import { buildBuiltinProduct, type BuiltPart, type BuiltProduct } from "./products";
+import {
+  buildStudioEnvironment,
+  isSoftwareRenderer,
+  makeBackdropTexture,
+  makeFloorTextures,
+  type StudioEnvironment,
+} from "./studio";
 import type {
   BuiltinProductId,
   ExplodeParams,
   LabelInput,
+  LabelPlacement,
   PartSnapshot,
   SpringState,
 } from "./types";
@@ -29,7 +40,16 @@ interface RuntimePart {
   built: BuiltPart;
   materials: MaterialBackup[];
   worldAnchor: THREE.Vector3;
+  /** Sampled hull points relative to the part origin (for tight camera framing). */
+  fitPoints: Float32Array;
+  /** Bounding sphere centre relative to the part origin, and radius. */
+  fitOffset: THREE.Vector3;
+  fitRadius: number;
 }
+
+/** Slow azimuth sway used instead of a full spin so the hero frame always stays flattering. */
+const SWAY_AMPLITUDE = 0.32;
+const SWAY_START_PHASE = -1.4;
 
 export interface LabelDomNodes {
   pill: HTMLButtonElement | null;
@@ -51,12 +71,21 @@ export class ExplodedViewEngine {
   private renderer: THREE.WebGLRenderer;
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
-  private pmrem: THREE.PMREMGenerator;
-  private envRT: THREE.WebGLRenderTarget;
+  private studio: StudioEnvironment;
+  private backdropTex: THREE.CanvasTexture;
   private productHolder: THREE.Group;
   private shadowMesh: THREE.Mesh;
   private shadowMat: THREE.MeshBasicMaterial;
   private shadowTex: THREE.CanvasTexture;
+  private poolMesh: THREE.Mesh;
+  private poolMat: THREE.MeshBasicMaterial;
+  private poolTex: THREE.CanvasTexture;
+  private keyLight: THREE.DirectionalLight;
+  private fog: THREE.Fog;
+  private software = false;
+  private shadowsOn = false;
+  private slowFrames = 0;
+  private fastFrames = 0;
 
   private callbacks: SceneCallbacks;
   private labelDomMap = new Map<string, LabelDomNodes>();
@@ -66,17 +95,30 @@ export class ExplodedViewEngine {
   private maxOrder = 1;
   private baseCameraDist = 6.1;
   private baseTargetY = 0;
+  private defaultAzimuth = 0.78;
 
   private params: ExplodeParams;
   private reducedMotion = false;
 
   // Motion state (imperative, zero React per-frame state)
-  private targetT = 0.62;
-  private springT: SpringState = { value: 0.44, velocity: 0 };
-  private targetAzimuth = 0.62;
-  private springAzimuth: SpringState = { value: 0.62, velocity: 0 };
+  private targetT = 0.6;
+  private springT: SpringState = { value: 0.42, velocity: 0 };
+  private targetAzimuth = 0.78;
+  private springAzimuth: SpringState = { value: 0.78, velocity: 0 };
   private targetElevation = 0.24;
   private springElevation: SpringState = { value: 0.24, velocity: 0 };
+
+  // Auto-framing (camera distance + pan chosen every frame so no part ever leaves the stage)
+  private fitDist: SpringState = { value: 9, velocity: 0 };
+  private fitPanX: SpringState = { value: 0, velocity: 0 };
+  private fitPanY: SpringState = { value: 0, velocity: 0 };
+  private floorY: SpringState = { value: -2.5, velocity: 0 };
+  private snapFit = true;
+  private swayPhase = SWAY_START_PHASE;
+  private swayGain = 1;
+  private fitSpheres: FitSphere[] = [];
+  private compact = false;
+  private labelWidths = new Map<string, number>();
 
   private autoPlaying = false;
   private autoPlayPhase = 0;
@@ -135,56 +177,90 @@ export class ExplodedViewEngine {
       preserveDrawingBuffer: true,
       powerPreference: "high-performance",
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const fxParam =
+      typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("fx") : null;
+    this.software = fxParam === "low" ? true : fxParam === "high" ? false : isSoftwareRenderer(this.renderer.getContext());
+    this.shadowsOn = !this.software;
+
+    this.renderer.setPixelRatio(this.pixelRatio());
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.14;
+    this.renderer.toneMappingExposure = 0.98;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color("#101116");
+    this.backdropTex = makeBackdropTexture();
+    this.scene.background = this.backdropTex;
+    this.fog = new THREE.Fog("#12141a", 10, 24);
+    this.scene.fog = this.fog;
 
-    // Studio RoomEnvironment IBL
-    this.pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.pmrem.compileEquirectangularShader();
-    const roomEnv = new RoomEnvironment();
-    this.envRT = this.pmrem.fromScene(roomEnv, 0.04);
-    roomEnv.dispose();
-    this.scene.environment = this.envRT.texture;
+    // Procedural softbox studio baked through PMREM (no network assets)
+    this.studio = buildStudioEnvironment(this.renderer);
+    this.scene.environment = this.studio.texture;
     this.scene.environmentIntensity = this.params.envIntensity;
 
-    // Subtle sculpted studio lights complementing RoomEnvironment
-    const keyLight = new THREE.DirectionalLight("#fff8ee", 1.35);
-    keyLight.position.set(5.5, 7.5, 6.0);
-    this.scene.add(keyLight);
+    // Key (shadow casting) and cool rim; image-based light does the rest
+    this.keyLight = new THREE.DirectionalLight("#fff3e2", 1.25);
+    this.keyLight.position.set(-4.5, 7, 6.5);
+    this.keyLight.castShadow = this.shadowsOn;
+    this.keyLight.shadow.mapSize.set(2048, 2048);
+    this.keyLight.shadow.camera.left = -6;
+    this.keyLight.shadow.camera.right = 6;
+    this.keyLight.shadow.camera.top = 6;
+    this.keyLight.shadow.camera.bottom = -6;
+    this.keyLight.shadow.camera.near = 1;
+    this.keyLight.shadow.camera.far = 24;
+    this.keyLight.shadow.bias = -0.0004;
+    this.keyLight.shadow.normalBias = 0.02;
+    this.keyLight.shadow.radius = 3;
+    this.scene.add(this.keyLight);
 
-    const rimLight = new THREE.DirectionalLight("#a8c2ff", 0.85);
-    rimLight.position.set(-6.0, 3.2, -5.5);
+    const rimLight = new THREE.DirectionalLight("#a9c4ff", 1.0);
+    rimLight.position.set(6, 3.5, -6.5);
     this.scene.add(rimLight);
 
-    const fillLight = new THREE.DirectionalLight("#e6e2d8", 0.45);
-    fillLight.position.set(0, -4.5, 4.0);
+    const fillLight = new THREE.DirectionalLight("#e8e4da", 0.25);
+    fillLight.position.set(3, -3, 5);
     this.scene.add(fillLight);
 
-    this.camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+    this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 120);
 
     this.productHolder = new THREE.Group();
     this.scene.add(this.productHolder);
 
-    // Soft contact shadow plane beneath the product
-    this.shadowTex = makeContactShadowTexture();
+    // Floor: wide soft light pool + tight contact shadow, tracking the lowest part
+    const floor = makeFloorTextures();
+    this.shadowTex = floor.shadow;
+    this.poolTex = floor.pool;
     this.shadowMat = new THREE.MeshBasicMaterial({
       map: this.shadowTex,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.7,
       depthWrite: false,
+      fog: false,
     });
     this.shadowMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.shadowMat);
     this.shadowMesh.rotation.x = -Math.PI / 2;
+    this.shadowMesh.renderOrder = -1;
     this.scene.add(this.shadowMesh);
+    this.poolMat = new THREE.MeshBasicMaterial({
+      map: this.poolTex,
+      transparent: true,
+      opacity: 0.8,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      fog: false,
+    });
+    this.poolMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.poolMat);
+    this.poolMesh.rotation.x = -Math.PI / 2;
+    this.poolMesh.renderOrder = -2;
+    this.scene.add(this.poolMesh);
 
     if (reducedMotion) {
-      this.targetT = 0.58;
-      this.springT = { value: 0.58, velocity: 0 };
+      this.targetT = 0.6;
+      this.springT = { value: 0.6, velocity: 0 };
+      this.swayPhase = 0;
     }
 
     // Bind events
@@ -237,6 +313,10 @@ export class ExplodedViewEngine {
     }
   }
 
+  public getTargetT(): number {
+    return this.targetT;
+  }
+
   public getCurrentT(): number {
     return this.springT.value;
   }
@@ -254,8 +334,8 @@ export class ExplodedViewEngine {
     this.isolatedPartId = null;
     this.callbacks.onIsolateChanged(null);
     this.targetElevation = 0.24;
-    this.targetAzimuth = 0.65;
-    this.setTargetT(0.58);
+    this.targetAzimuth = this.defaultAzimuth;
+    this.setTargetT(0.6);
   }
 
   public isolatePart(partId: string | null): void {
@@ -296,7 +376,7 @@ export class ExplodedViewEngine {
       name: custom.name,
       root: custom.root,
       parts: custom.parts,
-      defaultCamera: { azimuth: 0.6, elevation: 0.24, distance: 5.8, targetY: 0 },
+      defaultCamera: { azimuth: 0.7, elevation: 0.24, distance: 4.2, targetY: 0 },
       shadowY: custom.shadowY,
       shadowScale: custom.shadowScale,
     };
@@ -318,11 +398,9 @@ export class ExplodedViewEngine {
     this.activeRoot = product.root;
     this.productHolder.add(product.root);
 
-    this.shadowMesh.position.y = product.shadowY;
-    this.shadowMesh.scale.set(product.shadowScale, product.shadowScale, 1);
-
     this.baseCameraDist = product.defaultCamera.distance;
     this.baseTargetY = product.defaultCamera.targetY;
+    this.defaultAzimuth = product.defaultCamera.azimuth;
     this.targetAzimuth = product.defaultCamera.azimuth;
     this.targetElevation = product.defaultCamera.elevation;
     this.springAzimuth = { value: this.targetAzimuth, velocity: 0 };
@@ -335,6 +413,10 @@ export class ExplodedViewEngine {
         obj.userData.partId = built.spec.id;
         const mesh = obj as THREE.Mesh;
         if (!mesh.isMesh || !mesh.material) return;
+        const firstMat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+        const clearGlass = firstMat.transparent && firstMat.blending === THREE.AdditiveBlending;
+        mesh.castShadow = !clearGlass;
+        mesh.receiveShadow = !clearGlass;
 
         const cloneOne = (m: THREE.Material): THREE.Material => {
           const cloned = m.clone();
@@ -362,18 +444,52 @@ export class ExplodedViewEngine {
         }
       });
 
+      // Sampled hull points (relative to the part origin) for tight camera framing
+      built.object.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(built.object);
+      const fitOffset = new THREE.Vector3();
+      let fitRadius = 0.1;
+      if (!box.isEmpty()) {
+        box.getCenter(fitOffset);
+        fitRadius = Math.max(0.05, box.getSize(new THREE.Vector3()).length() * 0.5);
+        fitOffset.sub(built.object.position);
+      }
+      const samples: number[] = [];
+      const v = new THREE.Vector3();
+      built.object.traverse((obj) => {
+        const m = obj as THREE.Mesh;
+        if (!m.isMesh || !m.geometry) return;
+        const pos = m.geometry.getAttribute("position");
+        if (!pos) return;
+        const stride = Math.max(1, Math.ceil(pos.count / 56));
+        for (let i = 0; i < pos.count; i += stride) {
+          v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld).sub(built.object.position);
+          samples.push(v.x, v.y, v.z);
+        }
+      });
+      const fitPoints = new Float32Array(samples.length > 0 ? samples : [fitOffset.x, fitOffset.y, fitOffset.z]);
+
       return {
         built,
         materials,
         worldAnchor: new THREE.Vector3(),
+        fitPoints,
+        fitOffset,
+        fitRadius,
       };
     });
+    let pointTotal = 0;
+    for (const p of this.runtimeParts) pointTotal += p.fitPoints.length / 3;
+    this.fitSpheres = Array.from({ length: pointTotal }, () => ({ x: 0, y: 0, z: 0, r: 0.03 }));
+    this.snapFit = true;
+    this.labelWidths.clear();
 
     this.maxOrder = Math.max(1, ...this.runtimeParts.map((p) => p.built.spec.order));
 
     const snapshots = this.runtimeParts.map((p) => this.toSnapshot(p.built));
     this.callbacks.onPartsChanged(snapshots, product.name);
     this.updateAssembly(this.springT.value);
+    this.updateCamera(0);
     this.renderOnce();
   }
 
@@ -389,6 +505,11 @@ export class ExplodedViewEngine {
     };
   }
 
+  private pixelRatio(): number {
+    const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+    return this.software ? 1 : Math.min(dpr, 2);
+  }
+
   private handleResize(): void {
     const rect = this.stageEl.getBoundingClientRect();
     const w = Math.max(1, Math.round(rect.width));
@@ -396,10 +517,14 @@ export class ExplodedViewEngine {
     if (w === this.width && h === this.height) return;
     this.width = w;
     this.height = h;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(this.pixelRatio());
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    this.compact = w < 560;
+    this.stageEl.dataset.evCompact = this.compact ? "true" : "false";
+    this.labelWidths.clear();
+    this.updateCamera(0);
     this.renderOnce();
   }
 
@@ -574,9 +699,125 @@ export class ExplodedViewEngine {
     }
 
     // Contact shadow softens as parts float apart
-    this.shadowMat.opacity = lerp(0.76, 0.26, clamp(t, 0, 1));
-    const spread = 1 + t * 0.35;
-    this.shadowMesh.scale.setScalar(4.2 * spread);
+    this.shadowMat.opacity = lerp(0.78, 0.34, clamp(t, 0, 1));
+    const spread = 1 + t * 0.3;
+    this.shadowMesh.scale.set(4.4 * spread, 4.4 * spread, 1);
+  }
+
+  /** Fit window insets in CSS px; labels and the scrubber reserve space so they never sit on the product. */
+  private fitInsets(): { left: number; right: number; top: number; bottom: number } {
+    const w = this.width;
+    if (this.compact) {
+      return { left: 12, right: 56, top: 58, bottom: 64 };
+    }
+    const labelsOn = this.params.showLabels;
+    const side = clamp(w * 0.16, 110, 184);
+    return {
+      left: labelsOn ? side : 56,
+      right: labelsOn ? side + 40 : 76,
+      top: 52,
+      bottom: 40,
+    };
+  }
+
+  private updateCamera(dt: number): void {
+    const snap = this.snapFit || dt <= 0;
+    const t = clamp(this.springT.value, 0, 1);
+
+    // Sway replaces a full spin: the hero frame never rotates into a bad angle
+    const wantSway =
+      this.params.autoRotate && !this.dragging && !this.reducedMotion && !this.recordingMode ? 1 : 0;
+    if (dt > 0) {
+      this.swayGain += (wantSway - this.swayGain) * (1 - Math.exp(-dt * 2.4));
+      if (wantSway) this.swayPhase += dt * this.params.spinSpeed * 1.6;
+    }
+    const sway = Math.sin(this.swayPhase) * SWAY_AMPLITUDE * this.swayGain;
+    const bob = Math.sin(this.swayPhase * 0.7 + 1.1) * 0.035 * this.swayGain;
+    const az = this.springAzimuth.value + sway;
+    const el = this.springElevation.value + bob;
+
+    const cosEl = Math.cos(el);
+    const dirX = Math.sin(az) * cosEl;
+    const dirY = Math.sin(el);
+    const dirZ = Math.cos(az) * cosEl;
+    const rightX = Math.cos(az);
+    const rightZ = -Math.sin(az);
+    // up = dir x right
+    const upX = dirY * rightZ;
+    const upY = dirZ * rightX - dirX * rightZ;
+    const upZ = -dirY * rightX;
+
+    // Sampled hull points into camera basis (tight to what is actually on screen)
+    let lowest = Infinity;
+    let k = 0;
+    for (let i = 0; i < this.runtimeParts.length; i++) {
+      const p = this.runtimeParts[i];
+      const o = p.built.object.position;
+      const pts = p.fitPoints;
+      for (let j = 0; j < pts.length; j += 3) {
+        const cx = o.x + pts[j];
+        const cy = o.y + pts[j + 1];
+        const cz = o.z + pts[j + 2];
+        const s = this.fitSpheres[k++];
+        const ry = cy - this.baseTargetY;
+        s.x = cx * rightX + cz * rightZ;
+        s.y = cx * upX + ry * upY + cz * upZ;
+        s.z = cx * dirX + ry * dirY + cz * dirZ;
+        if (cy < lowest) lowest = cy;
+      }
+    }
+
+    const tanHalf = Math.tan(THREE.MathUtils.degToRad(this.camera.fov * 0.5));
+    const win = insetsToWindow(this.width, this.height, this.fitInsets());
+    const fit = fitCameraToSpheres(
+      this.fitSpheres,
+      tanHalf,
+      this.camera.aspect,
+      win,
+      Math.max(3.4, this.baseCameraDist * 0.6),
+    );
+
+    const targetFloor = Number.isFinite(lowest) ? lowest - 0.3 : -2.5;
+    if (snap) {
+      this.fitDist = { value: fit.distance, velocity: 0 };
+      this.fitPanX = { value: fit.panX, velocity: 0 };
+      this.fitPanY = { value: fit.panY, velocity: 0 };
+      this.floorY = { value: targetFloor, velocity: 0 };
+      this.snapFit = dt <= 0 ? this.snapFit : false;
+    } else {
+      this.fitDist = stepCriticalSpring(this.fitDist, fit.distance, dt, 4.2);
+      this.fitPanX = stepCriticalSpring(this.fitPanX, fit.panX, dt, 4.2);
+      this.fitPanY = stepCriticalSpring(this.fitPanY, fit.panY, dt, 4.2);
+      this.floorY = stepCriticalSpring(this.floorY, targetFloor, dt, 6);
+    }
+
+    const D = this.fitDist.value;
+    const ty = this.baseTargetY;
+    const px = this.fitPanX.value;
+    const py = this.fitPanY.value;
+    this.camera.position.set(
+      dirX * D + rightX * px + upX * py,
+      ty + dirY * D + upY * py,
+      dirZ * D + rightZ * px + upZ * py,
+    );
+    this.camera.up.set(0, 1, 0);
+    this.camera.lookAt(
+      this.camera.position.x - dirX,
+      this.camera.position.y - dirY,
+      this.camera.position.z - dirZ,
+    );
+    this.camera.updateMatrixWorld();
+
+    // Depth falloff tracks the camera so far parts sink gently into the dark ground
+    this.fog.near = D + 2;
+    this.fog.far = D + 17;
+
+    // Floor tracks the lowest part
+    this.shadowMesh.position.set(0, this.floorY.value, 0);
+    this.poolMesh.position.set(0, this.floorY.value - 0.002, 0);
+    const poolScale = 9 + t * 2;
+    this.poolMesh.scale.set(poolScale, poolScale, 1);
+    this.poolMat.opacity = lerp(0.9, 0.55, t);
   }
 
   private updateLabels(t: number): void {
@@ -611,21 +852,69 @@ export class ExplodedViewEngine {
 
       const ax = (this.tmpProj.x * 0.5 + 0.5) * this.width;
       const ay = (-this.tmpProj.y * 0.5 + 0.5) * this.height;
-      const estWidth = Math.min(184, Math.max(88, spec.label.length * 7.4 + 28));
+      const textWidth = Math.min(184, Math.max(88, spec.label.length * 7.4 + 28));
+      const compactChip = this.compact && !isActive;
+      const labelWidth = compactChip ? 38 : (this.labelWidths.get(spec.id) ?? textWidth);
 
       inputs.push({
         id: spec.id,
         anchorX: ax,
         anchorY: ay,
         depth: this.tmpProj.z,
-        preferredSide: spec.preferredSide ?? 0,
-        width: estWidth,
+        preferredSide: 0,
+        width: labelWidth,
         height: 26,
-        priority: spec.id === this.isolatedPartId ? 100 : spec.id === this.hoveredPartId ? 80 : 0,
+        priority: spec.id === this.isolatedPartId ? 100 : spec.id === this.hoveredPartId ? 80 : spec.showLabel ? 10 : 0,
       });
     }
 
-    const placements = layoutLabels(inputs, this.width, this.height);
+    let rail = false;
+    let placements: LabelPlacement[];
+    if (this.compact) {
+      // Narrow stage: numbered chips sit in one row along the bottom; the isolate card owns that space when open
+      rail = true;
+      const railY = this.height - 30;
+      const slot = 38;
+      const gap = 10;
+      const x0 = 64;
+      const x1 = this.width - 64;
+      const visibleInputs = this.isolatedPartId
+        ? []
+        : [...inputs]
+            .filter(
+              (i) => i.anchorX >= 0 && i.anchorX <= this.width && i.anchorY >= 0 && i.anchorY <= this.height && i.depth <= 1,
+            )
+            .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || a.depth - b.depth)
+            .slice(0, Math.max(1, Math.floor((x1 - x0 + gap) / (slot + gap))))
+            .sort((a, b) => a.anchorX - b.anchorX);
+      const rowWidth = visibleInputs.length * slot + Math.max(0, visibleInputs.length - 1) * gap;
+      const startX = (x0 + x1) * 0.5 - rowWidth * 0.5 + slot * 0.5;
+      const slotOf = new Map(visibleInputs.map((i, n) => [i.id, n]));
+      placements = inputs.map((i) => {
+        const n = slotOf.get(i.id);
+        const x = n === undefined ? i.anchorX : startX + n * (slot + gap);
+        return {
+          id: i.id,
+          anchorX: i.anchorX,
+          anchorY: i.anchorY,
+          elbowX: x,
+          elbowY: railY - 14,
+          labelX: x,
+          labelY: railY,
+          side: 1 as const,
+          visible: n !== undefined,
+        };
+      });
+    } else {
+      placements = layoutLabels(inputs, this.width, this.height, {
+        marginX: 18,
+        marginTop: 66,
+        marginBottom: 50,
+        rightReserve: 62,
+        maxVisible: 8,
+        gapY: 10,
+      });
+    }
     const placementMap = new Map(placements.map((p) => [p.id, p]));
 
     for (const [id, nodes] of this.labelDomMap.entries()) {
@@ -639,6 +928,10 @@ export class ExplodedViewEngine {
           nodes.pill.style.opacity = alpha.toFixed(3);
           nodes.pill.style.pointerEvents = "auto";
           nodes.pill.dataset.active = isFocused ? "true" : "false";
+          if (!this.compact && !this.labelWidths.has(id)) {
+            const measured = nodes.pill.offsetWidth;
+            if (measured > 0) this.labelWidths.set(id, measured);
+          }
         } else {
           nodes.pill.style.opacity = "0";
           nodes.pill.style.pointerEvents = "none";
@@ -648,10 +941,11 @@ export class ExplodedViewEngine {
       const showLine = this.params.showLeaders && p && alpha > 0.02;
       if (nodes.line) {
         if (showLine) {
-          const endX = p.side === -1 ? p.elbowX - 6 : p.elbowX + 6;
+          const endX = rail ? p.elbowX : p.side === -1 ? p.elbowX - 6 : p.elbowX + 6;
+          const endY = rail ? p.elbowY : p.labelY;
           nodes.line.setAttribute(
             "points",
-            `${p.anchorX.toFixed(1)},${p.anchorY.toFixed(1)} ${p.elbowX.toFixed(1)},${p.elbowY.toFixed(1)} ${endX.toFixed(1)},${p.labelY.toFixed(1)}`,
+            `${p.anchorX.toFixed(1)},${p.anchorY.toFixed(1)} ${p.elbowX.toFixed(1)},${p.elbowY.toFixed(1)} ${endX.toFixed(1)},${endY.toFixed(1)}`,
           );
           nodes.line.style.opacity = (alpha * (isFocused ? 0.95 : 0.45)).toFixed(3);
         } else {
@@ -682,10 +976,22 @@ export class ExplodedViewEngine {
     }
   }
 
+  /** Drops the shadow pass when frames run slow (software GL, busy laptops); never touches look on real GPUs. */
+  private adaptQuality(frameCostMs: number): void {
+    if (!this.shadowsOn || this.recordingMode) return;
+    if (frameCostMs > 38) this.slowFrames++;
+    else this.slowFrames = Math.max(0, this.slowFrames - 2);
+    if (this.slowFrames > 40) {
+      this.shadowsOn = false;
+      this.keyLight.castShadow = false;
+    }
+  }
+
   private tick = (now: number): void => {
     if (this.disposed) return;
     const dt = clamp((now - this.lastTime) / 1000, 0.001, 0.05);
     this.lastTime = now;
+    const frameStart = performance.now();
 
     if (this.recordingMode) {
       const elapsed = (now - this.recordingStart) / 1000;
@@ -700,9 +1006,6 @@ export class ExplodedViewEngine {
       if (this.autoPlaying && !this.reducedMotion) {
         this.autoPlayPhase += dt * 0.95;
         this.targetT = 0.5 - 0.5 * Math.cos(this.autoPlayPhase);
-      }
-      if (this.params.autoRotate && !this.dragging && !this.reducedMotion) {
-        this.targetAzimuth += dt * this.params.spinSpeed;
       }
 
       if (this.reducedMotion) {
@@ -719,25 +1022,11 @@ export class ExplodedViewEngine {
     const t = clamp(this.springT.value, 0, 1);
     this.updateAssembly(t);
 
-    // Camera orbit + gentle dolly out as product explodes + portrait pullback for mobile
-    const portraitBoost =
-      this.camera.aspect < 1.05
-        ? lerp(1.0, 1.58, clamp((1.05 - this.camera.aspect) / 0.55, 0, 1))
-        : 1.0;
-    const dist = (this.baseCameraDist + t * 1.45) * portraitBoost;
-    const az = this.springAzimuth.value;
-    const el = this.springElevation.value;
-    const cosEl = Math.cos(el);
-    this.camera.position.set(
-      Math.sin(az) * cosEl * dist,
-      this.baseTargetY + Math.sin(el) * dist,
-      Math.cos(az) * cosEl * dist,
-    );
-    this.camera.lookAt(0, this.baseTargetY, 0);
-    this.camera.updateMatrixWorld();
+    this.updateCamera(dt);
 
     this.renderer.render(this.scene, this.camera);
     this.updateLabels(t);
+    this.adaptQuality(now - frameStart);
 
     // Throttled UI readout (max ~20Hz) so React never churns at 60fps
     if (now - this.lastReadoutTime > 48) {
@@ -773,8 +1062,12 @@ export class ExplodedViewEngine {
     this.shadowMesh.geometry.dispose();
     this.shadowMat.dispose();
     this.shadowTex.dispose();
-    this.envRT.dispose();
-    this.pmrem.dispose();
+    this.poolMesh.geometry.dispose();
+    this.poolMat.dispose();
+    this.poolTex.dispose();
+    this.backdropTex.dispose();
+    this.keyLight.shadow.map?.dispose();
+    this.studio.dispose();
     this.renderer.dispose();
     this.labelDomMap.clear();
   }
