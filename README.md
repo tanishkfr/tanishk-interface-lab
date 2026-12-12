@@ -1,17 +1,18 @@
 # LAB/ — an internet playground
 
-V2 expands the preserved component library into eleven individually art-directed browser prototypes. The unreasonable pass and its verification are documented in `UNREASONABLE_PASS.md`; creative direction is in `DESIGN.md` and product constraints in `PRODUCT.md`.
+V2 rebuilds Experiments and Tools as seventeen individually art-directed browser pieces (eleven experiments, six tools) and adds downloadable agent Skills. The unreasonable pass and its verification are documented in `UNREASONABLE_PASS.md`; creative direction is in `DESIGN.md` and product constraints in `PRODUCT.md`.
 
 - `/`: kinetic wordmark, editorial gallery, searchable index, filters, and surprise navigation.
-- `/experiments`: larger experiments and the interactive essay.
-- `/tools`: Motion Foundry and Vector Kitchen.
+- `/experiments`: eleven experiments: Exploded View, ASCII Maker, Thought Matrix, Data Sculpt, Liquid Glass, Ink, Particle Portrait, Audio Terrain, Kinetic Type, Scroll Theater, Depth Photo.
+- `/tools`: six tools: Motion Bench, Gradient Studio, Type Lab, Palette Forge, Mockup Stage, Surface Lab.
+- `/skills`: nineteen `SKILL.md` files for AI agents, each downloadable or copyable as a prompt, plus a zip of all of them (`/skills/lab-skills.zip`). Source in `public/skills/<slug>/SKILL.md`, indexed by `lib/skills/registry.ts`.
 - `/components`: all 32 components with live previews and documentation.
 - `/software`: accurately labeled product prototypes and release information, including the Grid Crimes Figma development build, the AFTERCLICK browser extension, and the fix-storage Windows port.
 - `/software/grid-crimes`: Grid Crimes build notes, install steps, direction sheet, privacy and release status.
 - `/software/afterclick`: AFTERCLICK build notes, local install steps, state-map explanation, test status, privacy, and release notes.
 - `/software/fix-storage`: fix-storage — Windows build notes, install and checksum steps, preview-first cleanup flow, beta limits, and upstream attribution.
 - `/play/afterclick`: the AFTERCLICK Studio for importing, inspecting, annotating, and exporting interaction recordings.
-- `/play/<slug>`: eleven browser experiences, loaded independently.
+- `/play/<slug>`: the seventeen experiments and tools (`components/lab-tools/<slug>/`, shared chrome in `components/lab-kit`), loaded independently.
 - `/experiments/<component>` and `/r/<component>.json`: all original URLs preserved.
 
 New prototype state and uploaded data remain in the browser. Data Matter exports SVG and JSON; Type Has Mass exports SVG with its font embedded; Browser Terrarium exports PNG; Interface Genome exports rules; Motion Foundry exports CSS and spring settings; Vector Kitchen exports editable SVG and reloadable JSON recipes; the essay exports visit observations. Grid Crimes is a standalone Figma development build in `plugins/grid-crimes/`; it is not published. These are functioning prototypes, not published plugins or completed versions of every ambitious feature in the brief.

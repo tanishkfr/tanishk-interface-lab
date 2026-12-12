@@ -1,0 +1,20 @@
+# Work log
+
+## 2026-12-12 — Lab V2: Experiments, Tools and Skills rebuild
+
+**Plan (approved by the owner).** Replace the old Experiments/Tools with at least 10 experiments and 5+ tools of "blown-away" quality (exploded product view, ASCII maker, Zen-style dot-matrix "Thought for 3s" disclosure), add a separate AI Skills section, leave Software untouched, delete old routes.
+
+**Key decisions.**
+- One shared kit (`components/lab-kit`: frame, controls, hooks, export helpers) so every piece has the same chrome and exports.
+- Each piece is a self-contained folder `components/lab-tools/<slug>/` with its own `tests/<slug>.test.ts`, loaded lazily by `components/playground/project-host.tsx` at `/play/<slug>`.
+- Skills live as plain `public/skills/<slug>/SKILL.md`, indexed by `lib/skills/registry.ts`, with a zip bundle route and a copy-prompt button.
+- Building was delegated: DeepSeek V4.1 Flash for well-specified pieces, Sonnet and Gemini 4 Neon for visual ones; every result was screenshotted and judged before integration.
+- Old playground pieces, their CSS hooks, tests and the Data Matter code were removed; Software (Vector Kitchen, Grid Crimes, AFTERCLICK, fix-storage) is unchanged.
+
+**Built.** 11 experiments (Exploded View, ASCII Maker, Thought Matrix, Data Sculpt, Liquid Glass, Ink, Particle Portrait, Audio Terrain, Kinetic Type, Scroll Theater, Depth Photo), 6 tools (Motion Bench, Gradient Studio, Type Lab, Palette Forge, Mockup Stage, Surface Lab), 19 skills, a new home gallery with generated previews and a skills band, and the "What's new" ledger entry for the batch.
+
+**Review verdict.** Per-piece: rendered at desktop and mobile, no console errors, tests green. Independent Neon review of the combined work: see the final report in the thread.
+
+**Next step.** Owner to look at the pieces on a real GPU (Particle Portrait, Ink, Audio Terrain, Depth Photo were only run on software WebGL), then authorize push/deploy.
+
+**Workspace record.** `.aiw/lab-v2` in this project (mission init, contracts: typecheck, lint, test); no separate record under `C:\AI Workspace\missions`.
