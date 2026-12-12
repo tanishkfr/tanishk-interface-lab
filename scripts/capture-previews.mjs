@@ -11,7 +11,7 @@ const SLUGS = [
   "particle-portrait", "audio-terrain", "kinetic-type", "scroll-theater", "depth-photo",
   "motion-bench", "gradient-studio", "type-lab", "palette-forge", "mockup-stage", "surface-lab",
 ];
-const WAIT = { "particle-portrait": 9000, ink: 5000, "exploded-view": 14000, "thought-matrix": 12000 };
+const WAIT = { "particle-portrait": 9000, ink: 5000, "exploded-view": 14000, "depth-photo": 10000, "thought-matrix": 12000 };
 // Pieces that populate after a slow first frame: wait for this selector before the still.
 const READY = { "exploded-view": ".ev-labels > *" };
 mkdirSync("public/previews", { recursive: true });
