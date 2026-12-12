@@ -1,65 +1,29 @@
-"use client";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
-import { Icon } from "@/components/playground/icons";
-const links = [
-  ["/experiments", "Experiments"],
-  ["/tools", "Tools"],
-  ["/components", "Components"],
-  ["/skills", "Skills"],
-  ["/software", "Software"],
-] as const;
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+import { projects } from "@/lib/playground/projects";
+import { skills } from "@/lib/skills/registry";
+import { docEntries } from "@/lib/registry/doc-entries";
+import { SiteNav, type NavSection } from "./site-nav";
+
+const pick = (category: "Experiment" | "Tool") =>
+  projects
+    .filter((p) => p.category === category)
+    .map((p) => ({ slug: p.slug, name: p.name, medium: p.medium }));
+
+/** Software apps are the route folders under app/software. */
+const softwareCount = () =>
+  readdirSync(join(process.cwd(), "app", "software"), { withFileTypes: true }).filter((d) => d.isDirectory()).length;
+
+/** Server wrapper: counts and preview cards come from the real catalogs. */
 export function SiteHeader() {
-  const pathname = usePathname();
-  const [open, setOpen] = useState(false);
-  return (
-    <header className="v2-header">
-      <div className="v2-header-inner">
-        <Link
-          href="/"
-          className="v2-logo"
-          aria-label="LAB home"
-          onClick={() => setOpen(false)}
-        >
-          LAB<span>/</span>
-        </Link>
-        <nav
-          id="primary-navigation"
-          aria-label="Primary"
-          className={open ? "v2-nav is-open" : "v2-nav"}
-        >
-          {links.map(([href, label]) => (
-            <Link
-              key={href}
-              href={href}
-              aria-current={
-                pathname === href ||
-                (href === "/components" && pathname.startsWith("/experiments/")) ||
-                (href === "/software" && pathname.startsWith("/software/")) ||
-                (href === "/skills" && pathname.startsWith("/skills/"))
-                  ? "page"
-                  : undefined
-              }
-              onClick={() => setOpen(false)}
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
-        <Link href="/#collection" className="v2-index-link">
-          Explore the index <Icon name="arrow" width="15" height="15" />
-        </Link>
-        <button
-          className="v2-menu"
-          aria-expanded={open}
-          aria-controls="primary-navigation"
-          onClick={() => setOpen(!open)}
-          aria-label={open ? "Close navigation" : "Open navigation"}
-        >
-          <Icon name={open ? "close" : "list"} />
-        </button>
-      </div>
-    </header>
-  );
+  const experiments = pick("Experiment");
+  const tools = pick("Tool");
+  const sections: NavSection[] = [
+    { href: "/experiments", label: "Experiments", unit: "pieces", count: experiments.length, tint: "#f4cdbb", items: experiments },
+    { href: "/tools", label: "Tools", unit: "pieces", count: tools.length, tint: "#cfe0f5", items: tools },
+    { href: "/components", label: "Components", unit: "items", count: docEntries().length, tint: "#d3e8df" },
+    { href: "/skills", label: "Skills", unit: "files", count: skills.length, tint: "#e6ebb4" },
+    { href: "/software", label: "Software", unit: "apps", count: softwareCount(), tint: "#ddd3f0" },
+  ];
+  return <SiteNav sections={sections} />;
 }
