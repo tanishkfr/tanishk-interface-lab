@@ -20,7 +20,6 @@ export interface Scene {
 
 const INK = "#23241f";
 const PAPER = "#f1efe5";
-const PAPER_HI = "#f8f7f1";
 const ACID = "#e5e94b";
 const VIOLET = "#5834d7";
 const CORAL = "#ff795b";
@@ -122,235 +121,188 @@ function blob(ctx: Ctx, x: number, y: number, r: number, color: string, alpha: n
   ctx.globalAlpha = 1;
 }
 
-/* ═══════════════════════════ Poster ═══════════════════════════ */
+/* ═══════════════════════════ Poster (a calm product page) ═══════════════════════════ */
 
 function buildPoster(W: number, H: number, scale: number, fonts: Fonts): Scene {
   const portrait = W < H * 0.92;
-  const pad = Math.round(clampN(W * 0.045, 18, 44));
+  const pad = Math.round(clampN(W * 0.05, 20, 56));
   const layer = makeLayer(W, H, scale);
   const c = layer.ctx;
+  const ink = "#1d1d1b";
+  const muted = "#6f6e66";
 
-  // Headline, fitted to the space it has.
-  const lines = ["Light bends", "toward the", "curious."];
-  c.font = `800 100px ${fonts.sans}`;
-  spacing(c, -4.5);
-  const widest = Math.max(...lines.map((l) => c.measureText(l).width));
-  const avail = portrait ? W - pad * 2 : W * 0.64 - pad;
-  const hs = Math.min(avail / widest * 100, portrait ? W * 0.2 : H * 0.172);
-  const lead = hs * 0.9;
-  const headTop = pad + (portrait ? 34 : 44);
+  // Static layer: paper, nav, copy, buttons, feature row. Fine type and hairlines give the
+  // glass real edges to bend without shouting over it.
+  c.fillStyle = "#f5f2ea";
+  c.fillRect(0, 0, W, H);
 
-  // Meta row.
-  c.font = `500 ${portrait ? 10 : 11}px ${fonts.mono}`;
-  spacing(c, 1.1);
-  c.fillStyle = INK;
-  c.textBaseline = "alphabetic";
-  c.globalAlpha = 0.78;
-  c.fillText("LAB / EXPERIMENT 07", pad, pad + 8);
-  c.textAlign = "right";
-  c.fillText(portrait ? "REFRACTION" : "REFRACTION STUDY", W - pad, pad + 8);
-  c.textAlign = "left";
-  c.globalAlpha = 1;
-  c.fillStyle = INK;
-  c.fillRect(pad, pad + 20, W - pad * 2, 1);
-
-  // Headline.
-  c.font = `800 ${hs}px ${fonts.sans}`;
-  spacing(c, -hs * 0.045);
-  lines.forEach((line, i) => {
-    const y = headTop + hs * 0.78 + i * lead;
-    if (i === 2) {
-      c.fillStyle = PAPER_HI;
-      c.strokeStyle = INK;
-      c.lineWidth = Math.max(1.5, hs * 0.018);
-      c.lineJoin = "round";
-      c.strokeText(line, pad, y);
-      c.fillText(line, pad, y);
-    } else {
-      c.fillStyle = INK;
-      c.fillText(line, pad, y);
-    }
-  });
-  const headBottom = headTop + hs * 0.78 + 2 * lead + hs * 0.22;
-
-  // Standfirst.
-  const sfSize = portrait ? 13 : clampN(W * 0.0125, 12, 15.5);
-  c.font = `450 ${sfSize}px ${fonts.sans}`;
+  // Nav.
+  const navY = pad + 8;
+  c.textBaseline = "middle";
+  c.fillStyle = ink;
+  c.font = `650 ${portrait ? 15 : 17}px ${fonts.sans}`;
+  spacing(c, -0.3);
+  c.fillText("Fieldnotes", pad, navY);
   spacing(c, 0);
-  c.fillStyle = INK;
-  const sfX = portrait ? pad : W * 0.7;
-  const sfW = portrait ? W - pad * 2 : W - pad - sfX;
-  const sfY = portrait ? headBottom + 6 : headTop + hs * 0.78 + lead * 0.4;
-  const standfirst =
-    "A pane of glass is a lens with opinions. Everything behind it bends at the rim, splits into colour, and softens in the middle.";
-  wrapText(c, standfirst, sfX, sfY, sfW, sfSize * 1.45, 5);
-
-  // Ticker band.
-  const bandH = portrait ? 30 : clampN(H * 0.07, 30, 46);
-  const bandY = portrait ? headBottom + sfSize * 1.45 * 4 + 22 : Math.max(headBottom + 20, H * 0.635);
-  c.fillStyle = INK;
-  c.fillRect(0, bandY, W, bandH);
-
-  // Cards.
-  const cards = [
-    { label: "LATENCY", value: "42", unit: "ms", color: VIOLET },
-    { label: "FRAME RATE", value: "60", unit: "fps", color: CORAL },
-    { label: "INDEX", value: "1.52", unit: "n", color: INK },
-    { label: "SPREAD", value: "0.42", unit: "disp", color: VIOLET },
-  ];
-  const cardsTop = bandY + bandH + (portrait ? 14 : 16);
-  const gap = portrait ? 10 : 14;
-  const cols = portrait ? 2 : 4;
-  const rows = Math.ceil(cards.length / cols);
-  const cardH = Math.max(
-    54,
-    Math.min(portrait ? 92 : 132, (H - cardsTop - pad - gap * (rows - 1)) / rows),
-  );
-  const cardW = (W - pad * 2 - gap * (cols - 1)) / cols;
-  const slots: { x: number; y: number; w: number; h: number; color: string }[] = [];
-  cards.forEach((card, i) => {
-    const x = pad + (i % cols) * (cardW + gap);
-    const y = cardsTop + Math.floor(i / cols) * (cardH + gap);
-    slots.push({ x, y, w: cardW, h: cardH, color: card.color });
-    roundRect(c, x, y, cardW, cardH, 14);
-    c.fillStyle = "rgba(248,247,241,0.94)";
+  if (!portrait) {
+    c.font = `450 13.5px ${fonts.sans}`;
+    c.fillStyle = muted;
+    let nx = W - pad - 112;
+    for (const l of ["Pricing", "Studio", "Journal"]) {
+      const w = c.measureText(l).width;
+      nx -= w;
+      c.fillText(l, nx, navY);
+      nx -= 28;
+    }
+    c.fillStyle = ink;
+    roundRect(c, W - pad - 96, navY - 16, 96, 32, 16);
     c.fill();
-    c.fillStyle = INK;
-    c.globalAlpha = 0.62;
-    c.font = `500 10px ${fonts.mono}`;
-    spacing(c, 1);
-    c.fillText(card.label, x + 14, y + 22);
-    c.globalAlpha = 1;
-    c.font = `800 ${Math.min(34, cardH * 0.34)}px ${fonts.sans}`;
-    spacing(c, -1);
-    c.fillStyle = INK;
-    c.fillText(card.value, x + 14, y + cardH * 0.64);
-    const vw = c.measureText(card.value).width;
-    c.font = `500 11px ${fonts.mono}`;
-    spacing(c, 0.5);
-    c.globalAlpha = 0.6;
-    c.fillText(card.unit, x + 18 + vw, y + cardH * 0.64);
-    c.globalAlpha = 1;
-  });
+    c.fillStyle = "#f5f2ea";
+    c.font = `550 13px ${fonts.sans}`;
+    c.textAlign = "center";
+    c.fillText("Get access", W - pad - 48, navY + 0.5);
+    c.textAlign = "left";
+  }
+  c.strokeStyle = "rgba(29,29,27,0.1)";
+  c.lineWidth = 1;
+  c.beginPath();
+  c.moveTo(pad, navY + 28.5);
+  c.lineTo(W - pad, navY + 28.5);
+  c.stroke();
 
-  // Ring sticker position.
-  const ringR = portrait ? Math.min(46, W * 0.115) : clampN(W * 0.082, 44, 96);
-  const ringX = portrait ? W - pad - ringR - 2 : W * 0.82;
-  const ringY = portrait
-    ? headTop + hs * 0.78 + 2 * lead - ringR * 0.55
-    : headTop + ringR + 6;
+  // Copy block.
+  const colW = portrait ? W - pad * 2 : Math.min(W * 0.44, 520);
+  let y = navY + (portrait ? 60 : 84);
+  c.textBaseline = "alphabetic";
+  c.font = `550 12px ${fonts.mono}`;
+  spacing(c, 0.9);
+  c.fillStyle = muted;
+  c.fillText("SPRING EDITION  ·  NOW OPEN", pad, y);
+  spacing(c, 0);
+  y += portrait ? 34 : 46;
+  const hs = clampN(colW / 8.4, 30, portrait ? 44 : 62);
+  c.font = `600 ${hs}px ${fonts.sans}`;
+  spacing(c, -hs * 0.035);
+  c.fillStyle = ink;
+  const head = ["Quiet tools", "for careful work."];
+  for (const line of head) {
+    c.fillText(line, pad, y);
+    y += hs * 1.06;
+  }
+  spacing(c, 0);
+  y += portrait ? 10 : 16;
+  c.font = `400 ${portrait ? 15 : 16.5}px ${fonts.sans}`;
+  c.fillStyle = muted;
+  wrapText(
+    c,
+    "Notebooks, planners and pens made slowly, in small batches, for people who write things down.",
+    pad,
+    y,
+    colW,
+    portrait ? 22 : 25,
+    3,
+  );
+  y += (portrait ? 22 : 25) * 3 + 14;
+  // Buttons.
+  c.fillStyle = ink;
+  roundRect(c, pad, y, 132, 42, 21);
+  c.fill();
+  c.fillStyle = "#f5f2ea";
+  c.font = `550 14px ${fonts.sans}`;
+  c.fillText("Shop the edition", pad + 20, y + 26);
+  c.strokeStyle = "rgba(29,29,27,0.22)";
+  roundRect(c, pad + 144, y + 0.5, 112, 41, 20.5);
+  c.stroke();
+  c.fillStyle = ink;
+  c.fillText("Our story", pad + 144 + 24, y + 26);
 
+  // Feature row (landscape only).
+  if (!portrait) {
+    const fy = H - pad - 74;
+    const cols = 3;
+    const gap = 28;
+    const cw = (W - pad * 2 - gap * (cols - 1)) / cols;
+    const feats = [
+      ["01", "Paper that takes ink", "120 gsm, acid-free, no ghosting."],
+      ["02", "Lays flat", "Thread-sewn spines open to any page."],
+      ["03", "Made to order", "Ships in five days, never boxed twice."],
+    ];
+    feats.forEach(([n, t, d], i) => {
+      const x = pad + i * (cw + gap);
+      c.strokeStyle = "rgba(29,29,27,0.14)";
+      c.beginPath();
+      c.moveTo(x, fy - 12.5);
+      c.lineTo(x + cw, fy - 12.5);
+      c.stroke();
+      c.font = `500 11px ${fonts.mono}`;
+      c.fillStyle = muted;
+      c.fillText(n, x, fy + 6);
+      c.font = `600 15px ${fonts.sans}`;
+      c.fillStyle = ink;
+      c.fillText(t, x + 30, fy + 6);
+      c.font = `400 13.5px ${fonts.sans}`;
+      c.fillStyle = muted;
+      c.fillText(d, x + 30, fy + 28);
+    });
+  }
+
+  // Picture card geometry.
+  const pw = portrait ? W - pad * 2 : W - pad * 2 - colW - 40;
+  const px = portrait ? pad : W - pad - pw;
+  const py = portrait ? Math.min(H - pad - 150, y + 70) : navY + 52;
+  const ph = portrait ? Math.max(120, H - pad - py) : H - pad - 112 - py;
   let grain: CanvasPattern | null = null;
 
   return {
     kind: "poster",
     animated: true,
     draw(ctx, t) {
-      // Ground and drifting colour.
-      const g = ctx.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, "#c5dcf5");
-      g.addColorStop(1, "#a9c9ee");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, W, H);
-      const R = Math.max(W, H);
-      blob(ctx, W * (0.18 + 0.05 * Math.sin(t * 0.35)), H * (0.78 + 0.05 * Math.cos(t * 0.3)), R * 0.5, VIOLET, 0.9);
-      blob(ctx, W * (0.82 + 0.05 * Math.cos(t * 0.28)), H * (0.28 + 0.06 * Math.sin(t * 0.33)), R * 0.46, CORAL, 0.92);
-      blob(ctx, W * (0.55 + 0.07 * Math.sin(t * 0.22)), H * (0.92 + 0.03 * Math.cos(t * 0.4)), R * 0.4, ACID, 0.88);
-      blob(ctx, W * (0.4 + 0.06 * Math.cos(t * 0.26)), H * (0.2 + 0.05 * Math.sin(t * 0.37)), R * 0.32, "#ffffff", 0.7);
-
       ctx.drawImage(layer.canvas, 0, 0, W, H);
 
-      // Ticker text.
+      // The picture: a soft, slow-moving colour field, like a printed photograph.
       ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, bandY, W, bandH);
+      roundRect(ctx, px, py, pw, ph, 22);
       ctx.clip();
-      ctx.font = `700 ${portrait ? 11 : 13}px ${fonts.mono}`;
-      spacing(ctx, 1.6);
-      ctx.fillStyle = ACID;
-      ctx.textBaseline = "middle";
-      const unit = "REFRACTION   /   DISPERSION   /   FROST   /   RIM LIGHT   /   ";
-      const uw = ctx.measureText(unit).width || 1;
-      const off = (t * 58) % uw;
-      for (let x = -off; x < W; x += uw) ctx.fillText(unit, x, bandY + bandH / 2 + 1);
-      ctx.restore();
-      ctx.textBaseline = "alphabetic";
-
-      // Card sparklines.
-      slots.forEach((s, i) => {
-        const x0 = s.x + s.w * 0.52;
-        const x1 = s.x + s.w - 14;
-        const yb = s.y + s.h - 16;
-        const hh = s.h * 0.42;
-        ctx.beginPath();
-        const n = 26;
-        for (let k = 0; k <= n; k++) {
-          const u = k / n;
-          const v =
-            0.5 +
-            0.32 * Math.sin(u * 7 + t * (0.9 + i * 0.25) + i * 1.7) +
-            0.14 * Math.sin(u * 17 - t * 1.3);
-          const px = x0 + (x1 - x0) * u;
-          const py = yb - hh * v;
-          if (k === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-        ctx.strokeStyle = s.color;
-        ctx.lineWidth = 2.2;
-        ctx.lineJoin = "round";
-        ctx.stroke();
-        ctx.lineTo(x1, yb + 2);
-        ctx.lineTo(x0, yb + 2);
-        ctx.closePath();
-        ctx.globalAlpha = 0.12;
-        ctx.fillStyle = s.color;
-        ctx.fill();
-        ctx.globalAlpha = 1;
-      });
-
-      // Ring sticker.
-      ctx.save();
-      ctx.translate(ringX, ringY);
-      ctx.beginPath();
-      ctx.arc(0, 0, ringR, 0, Math.PI * 2);
-      ctx.fillStyle = ACID;
+      const g = ctx.createLinearGradient(px, py, px, py + ph);
+      g.addColorStop(0, "#e9d8c4");
+      g.addColorStop(1, "#cfae92");
+      ctx.fillStyle = g;
+      ctx.fillRect(px, py, pw, ph);
+      const R = Math.max(pw, ph);
+      blob(ctx, px + pw * (0.3 + 0.04 * Math.sin(t * 0.3)), py + ph * (0.35 + 0.04 * Math.cos(t * 0.27)), R * 0.5, "#e9a98a", 0.9);
+      blob(ctx, px + pw * (0.75 + 0.04 * Math.cos(t * 0.25)), py + ph * (0.7 + 0.05 * Math.sin(t * 0.31)), R * 0.46, "#8fa58b", 0.85);
+      blob(ctx, px + pw * (0.62 + 0.05 * Math.sin(t * 0.2)), py + ph * 0.18, R * 0.34, "#f6efe2", 0.8);
+      // A notebook, drawn plainly.
+      const nw = Math.min(pw * 0.34, 190);
+      const nh = nw * 1.3;
+      const nx = px + pw * 0.5 - nw / 2;
+      const ny = py + ph * 0.5 - nh / 2 + Math.sin(t * 0.5) * 2;
+      ctx.shadowColor = "rgba(40,28,18,0.32)";
+      ctx.shadowBlur = 36;
+      ctx.shadowOffsetY = 18;
+      ctx.fillStyle = "#2c3a33";
+      roundRect(ctx, nx, ny, nw, nh, 8);
       ctx.fill();
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = INK;
-      ctx.stroke();
-      ctx.rotate(t * 0.35);
-      ctx.fillStyle = INK;
-      ctx.font = `700 ${Math.max(9, ringR * 0.16)}px ${fonts.mono}`;
-      spacing(ctx, 0);
-      const ring = "BEND · SPLIT · SOFTEN · BEND · SPLIT · SOFTEN · ";
-      ctx.textAlign = "center";
+      ctx.shadowColor = "transparent";
+      ctx.fillStyle = "rgba(255,255,255,0.07)";
+      ctx.fillRect(nx + nw * 0.1, ny, 3, nh);
+      ctx.fillStyle = "#e9dcc6";
+      roundRect(ctx, nx + nw * 0.24, ny + nh * 0.18, nw * 0.52, nh * 0.22, 3);
+      ctx.fill();
+      ctx.fillStyle = "#2c3a33";
+      ctx.font = `600 ${nw * 0.075}px ${fonts.mono}`;
       ctx.textBaseline = "middle";
-      const step = (Math.PI * 2) / ring.length;
-      for (let k = 0; k < ring.length; k++) {
-        ctx.save();
-        ctx.rotate(k * step);
-        ctx.fillText(ring[k], 0, -ringR * 0.74);
-        ctx.restore();
-      }
-      ctx.rotate(-t * 0.7);
-      ctx.lineWidth = Math.max(2, ringR * 0.045);
-      ctx.lineCap = "round";
-      for (let k = 0; k < 4; k++) {
-        ctx.rotate(Math.PI / 4);
-        ctx.beginPath();
-        ctx.moveTo(-ringR * 0.36, 0);
-        ctx.lineTo(ringR * 0.36, 0);
-        ctx.stroke();
-      }
-      ctx.restore();
+      ctx.textAlign = "center";
+      ctx.fillText("FIELD NOTES", nx + nw * 0.5, ny + nh * 0.29);
       ctx.textAlign = "left";
       ctx.textBaseline = "alphabetic";
+      ctx.restore();
 
-      // Film grain.
+      // Film grain, very light.
       grain ??= grainPattern(ctx);
       if (grain) {
-        ctx.globalAlpha = 0.045;
-        ctx.globalCompositeOperation = "overlay";
+        ctx.globalAlpha = 0.03;
+        ctx.globalCompositeOperation = "multiply";
         ctx.fillStyle = grain;
         ctx.fillRect(0, 0, W, H);
         ctx.globalCompositeOperation = "source-over";
