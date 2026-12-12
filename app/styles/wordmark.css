@@ -1,0 +1,132 @@
+/* Hero wordmark: eleven finishes for one set of letterforms. */
+.wm-svg text {
+  font-family: var(--lab-expressive);
+  font-size: 390px;
+  font-weight: 400;
+  fill: currentColor;
+}
+.wm-svg g,
+.wm-svg text {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.living-wordmark {
+  transition: none;
+}
+
+/* 1 — Riso: two inks drift into near-register on warm paper */
+.wm-riso { background: #f2eadb; color: #2c2a4a; }
+.wm-riso .riso-t { fill: inherit; }
+.wm-riso .riso-blue { fill: #3a5cff; mix-blend-mode: multiply; }
+.wm-riso .riso-pink { fill: #ff5fa0; mix-blend-mode: multiply; transform: translate(11px, 8px); }
+.wm-riso .riso-grain { mix-blend-mode: multiply; opacity: 0.35; pointer-events: none; }
+.wm-riso .riso-blue .riso-t { animation: riso-blue 1.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--letter) * 90ms); }
+.wm-riso .riso-pink .riso-t { animation: riso-pink 1.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--letter) * 90ms + 120ms); }
+@keyframes riso-blue { from { transform: translate(-46px, 22px) rotate(-3deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes riso-pink { from { transform: translate(52px, -26px) rotate(3deg); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* 2 — Terminal: typed in, phosphor glow, blinking block cursor */
+.wm-terminal { background: #06130c; color: #72ffa6; }
+.wm-terminal .term-t { fill: #72ffa6; animation: term-type 0.26s steps(6, end) both; animation-delay: calc(var(--letter) * 0.26s); }
+.wm-terminal .term-cursor { fill: #72ffa6; animation: term-move 1.04s steps(4, jump-none) both, term-blink 0.9s steps(1, end) 1.1s infinite; }
+@keyframes term-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes term-move { from { transform: translateX(0); } to { transform: translateX(1010px); } }
+@keyframes term-blink { 50% { opacity: 0; } }
+
+/* 3 — Sticker: die-cut slaps drop in and stick */
+.wm-sticker { background: #ffe3ec; color: #ff4b2e; }
+.wm-sticker .stk-shadow { fill: rgba(60, 20, 40, 0.28); transform: translate(10px, 16px); }
+.wm-sticker .stk-edge { fill: #fff; stroke: #fff; stroke-width: 40px; stroke-linejoin: round; }
+.wm-sticker .stk-face { fill: #ff4b2e; stroke: #2a1630; stroke-width: 5px; stroke-linejoin: round; paint-order: stroke; }
+.wm-sticker .stk { animation: stk-slap 0.9s cubic-bezier(0.3, 1.5, 0.5, 1) both; animation-delay: calc(var(--letter) * 120ms); }
+.wm-sticker .stk:nth-child(2) { color: #2f6bff; }
+.wm-sticker .stk:nth-child(2) .stk-face { fill: #2f6bff; }
+.wm-sticker .stk:nth-child(3) .stk-face { fill: #ffb21f; }
+.wm-sticker .stk:nth-child(4) .stk-face { fill: #19b98a; }
+@keyframes stk-slap {
+  0% { transform: translateY(-420px) rotate(-24deg) scale(1.25); opacity: 0; }
+  55% { opacity: 1; }
+  70% { transform: translateY(0) rotate(5deg) scale(0.94, 1.06); }
+  100% { transform: rotate(-2deg); }
+}
+
+/* 4 — Aurora: light pooled inside the letters */
+.wm-aurora { background: #060a18; color: #fff; }
+.wm-aurora .aur { animation: aur-in 1.2s ease-out both; }
+.wm-aurora .aur-line { fill: none; stroke: rgba(255, 255, 255, 0.55); stroke-width: 1.6px; stroke-dasharray: 1400; animation: aur-draw 1.8s ease-out both; animation-delay: calc(var(--letter) * 100ms); }
+.wm-aurora .aur-a { animation: aur-drift-a 5s ease-in-out infinite alternate; }
+.wm-aurora .aur-b { animation: aur-drift-b 6s ease-in-out infinite alternate; }
+.wm-aurora .aur-c { animation: aur-drift-c 5.5s ease-in-out infinite alternate; }
+.wm-aurora .aur-d { animation: aur-drift-d 6.5s ease-in-out infinite alternate; }
+.wm-aurora .aur-a, .wm-aurora .aur-b, .wm-aurora .aur-c, .wm-aurora .aur-d { transform-box: view-box; }
+@keyframes aur-in { from { opacity: 0; filter: blur(14px); } to { opacity: 1; filter: blur(0); } }
+@keyframes aur-draw { from { stroke-dashoffset: 1400; } to { stroke-dashoffset: 0; } }
+@keyframes aur-drift-a { to { transform: translate(110px, -50px); } }
+@keyframes aur-drift-b { to { transform: translate(-80px, 70px); } }
+@keyframes aur-drift-c { to { transform: translate(-110px, -60px); } }
+@keyframes aur-drift-d { to { transform: translate(-80px, 70px); } }
+
+/* 5 — Slice: five bands slide in from alternating sides */
+.wm-slice { background: #ff6a3d; color: #fff1dc; }
+.wm-slice .slice-a { fill: #fff1dc; }
+.wm-slice .slice-b { fill: #2b1710; }
+.wm-slice .slice text { fill: inherit; }
+.wm-slice .slice-a { --from: -900px; }
+.wm-slice .slice-b { --from: 900px; }
+.wm-slice .slice { animation: slice-in 1.05s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(var(--row) * 80ms); }
+@keyframes slice-in { from { transform: translateX(var(--from)); } to { transform: none; } }
+
+/* 6 — Extrude: depth grows out of the flat letter */
+.wm-extrude { background: #f6eee0; color: #2f4bff; }
+.wm-extrude .ext-t { fill: var(--shade); }
+.wm-extrude .ext { transform: translate(var(--dx), var(--dy)); animation: ext-grow 1s cubic-bezier(0.2, 0.9, 0.2, 1) both; animation-delay: calc((22 - var(--k)) * 14ms); transform-box: view-box; }
+.wm-extrude .ext-top { fill: #4f6bff; stroke: #fff; stroke-width: 2px; stroke-linejoin: round; paint-order: stroke; }
+.wm-extrude .ext-face { animation: ext-lift 1s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+@keyframes ext-grow { from { transform: translate(0, 0); opacity: 0.2; } to { transform: translate(var(--dx), var(--dy)); opacity: 1; } }
+@keyframes ext-lift { from { transform: translate(6px, 6px); } to { transform: none; } }
+.wm-extrude .living-letters, .wm-extrude svg { overflow: visible; }
+
+/* 7 — Topo: contour rings ripple outward from the letters */
+.wm-topo { background: #0f372e; color: #f0f4c6; }
+.wm-topo .topo-t { stroke-linejoin: round; }
+.wm-topo .topo-a .topo-t { fill: #d6ef6b; stroke: #d6ef6b; }
+.wm-topo .topo-b .topo-t { fill: #14493c; stroke: #14493c; }
+.wm-topo .topo .topo-t { stroke-width: var(--w); animation: topo-ripple 1.3s cubic-bezier(0.2, 0.9, 0.3, 1) both; animation-delay: calc(var(--ring) * 85ms); }
+.wm-topo .topo-core .topo-t { fill: #f4f2d4; stroke: none; }
+@keyframes topo-ripple { from { stroke-width: 0; } to { stroke-width: var(--w); } }
+
+/* 8 — Melt: liquid displacement settles into ink */
+.wm-melt { background: #e7e0ff; color: #1b1930; }
+.wm-melt .melt-f { fill: #1b1930; }
+.wm-melt .melt-b { fill: #7a5cff; transform: translate(9px, 10px); }
+.wm-melt .melt-back { animation: melt-fade 1.4s ease-out both; }
+@keyframes melt-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* 9 — Marquee: a ring of bulbs chasing round every letter */
+.wm-marquee { background: #3b0c16; color: #ffd36b; }
+.wm-marquee .mq-body { fill: #5b1424; }
+.wm-marquee .mq-bulb { fill: none; stroke: #ffd36b; stroke-width: 15px; stroke-linecap: round; stroke-dasharray: 0 34; animation: mq-chase 1.4s linear infinite, mq-on 0.7s steps(1, end) both; animation-delay: 0s, calc(var(--letter) * 160ms); }
+@keyframes mq-chase { to { stroke-dashoffset: -68; } }
+@keyframes mq-on { 0% { opacity: 0; } 25% { opacity: 1; } 45% { opacity: 0.2; } 70% { opacity: 1; } 85% { opacity: 0.4; } 100% { opacity: 1; } }
+
+/* 10 — Stitch: sewn in, thread by thread, on weave */
+.wm-stitch { background: #24365f; color: #f5ead2; }
+.wm-stitch .st-fill { fill: url(#wm-thread); }
+.wm-stitch .st-seam { fill: none; stroke: #ffcf6b; stroke-width: 5px; stroke-linecap: round; stroke-dasharray: 15 11; }
+.wm-stitch .st { animation: st-sew 1.2s cubic-bezier(0.4, 0, 0.2, 1) both; animation-delay: calc(var(--letter) * 170ms); }
+.wm-stitch .st-seam { animation: st-run 1.6s linear both; animation-delay: calc(var(--letter) * 170ms); }
+@keyframes st-sew { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(-20px -20px -20px -20px); } }
+@keyframes st-run { from { stroke-dashoffset: 130; } to { stroke-dashoffset: 0; } }
+
+/* 11 — Foil: holographic bands travelling through the type */
+.wm-foil { background: #16161d; color: #fff; }
+.wm-foil .foil { animation: foil-in 1s ease-out both; }
+.wm-foil .foil-bands { animation: foil-flow 2.8s linear infinite; }
+.wm-foil .foil-sheen { animation: foil-sheen 2.4s cubic-bezier(0.5, 0, 0.2, 1) 0.6s infinite; transform-box: view-box; }
+@keyframes foil-in { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes foil-flow { from { transform: translateX(0); } to { transform: translateX(420px); } }
+@keyframes foil-sheen { 0% { transform: translateX(0) skewX(-18deg); } 60%, 100% { transform: translateX(1500px) skewX(-18deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .wm-svg *, .wm-svg { animation: none !important; }
+}

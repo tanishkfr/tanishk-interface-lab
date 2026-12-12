@@ -1,27 +1,395 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+
+/* Eleven finishes for the same letterforms. Every one has its own entrance,
+   then a quiet, fully legible hold. The font never changes; the material does. */
 const editions = [
-  "Ink",
-  "Blueprint",
-  "Glass",
-  "Weave",
-  "Blocks",
-  "Chromatic",
-  "Outline",
-  "Shadow",
-  "Stencil",
-  "Neon",
-  "Chrome",
-  "Halftone",
-  "Wireframe",
-  "Cutout",
-  "Offset",
-  "Scanline",
-  "Pixels",
-  "Ribbon",
-  "Stamp",
-  "Chalk",
-];
+  "riso",
+  "terminal",
+  "sticker",
+  "aurora",
+  "slice",
+  "extrude",
+  "topo",
+  "melt",
+  "marquee",
+  "stitch",
+  "foil",
+] as const;
+type Edition = (typeof editions)[number];
+
+const WORD = "LAB/".split("");
+const at = (i: number) => 70 + i * 270;
+const len = (l: string) => (l === "/" ? 180 : 250);
+
+/** One <text> per letter. `render` can return several stacked layers. */
+function letters(
+  render: (letter: string, i: number) => ReactNode,
+  group?: string,
+) {
+  return WORD.map((l, i) =>
+    group ? (
+      <g
+        key={i}
+        className={group}
+        style={{ "--letter": i } as CSSProperties}
+      >
+        {render(l, i)}
+      </g>
+    ) : (
+      <g key={i}>{render(l, i)}</g>
+    ),
+  );
+}
+function T({
+  l,
+  i,
+  className,
+  style,
+}: {
+  l: string;
+  i: number;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  return (
+    <text
+      x={at(i)}
+      y="355"
+      textLength={len(l)}
+      lengthAdjust="spacingAndGlyphs"
+      className={className}
+      style={{ "--letter": i, ...style } as CSSProperties}
+    >
+      {l}
+    </text>
+  );
+}
+function plain(cls?: string) {
+  return function renderLetter(l: string, i: number) {
+    return <T l={l} i={i} className={cls} />;
+  };
+}
+
+const flat = () => WORD.map((l, i) => <T key={i} l={l} i={i} />);
+
+function Art({ name }: { name: Edition }) {
+  switch (name) {
+    case "riso":
+      return (
+        <>
+          <defs>
+            <filter id="wm-grain" x="0" y="0" width="100%" height="100%">
+              <feTurbulence
+                type="fractalNoise"
+                baseFrequency=".9"
+                numOctaves="2"
+                seed="4"
+              />
+              <feColorMatrix values="0 0 0 0 .2  0 0 0 0 .15  0 0 0 0 .1  0 0 0 .9 -.25" />
+            </filter>
+          </defs>
+          <g className="riso riso-blue">{letters(plain("riso-t"))}</g>
+          <g className="riso riso-pink">{letters(plain("riso-t"))}</g>
+          <rect
+            width="1200"
+            height="440"
+            filter="url(#wm-grain)"
+            className="riso-grain"
+          />
+        </>
+      );
+
+    case "terminal":
+      return (
+        <>
+          <defs>
+            <filter id="wm-glow" x="-10%" y="-10%" width="120%" height="120%">
+              <feGaussianBlur stdDeviation="9" result="b" />
+              <feMerge>
+                <feMergeNode in="b" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <pattern
+              id="wm-scan"
+              width="8"
+              height="6"
+              patternUnits="userSpaceOnUse"
+            >
+              <rect width="8" height="2" fill="#000" opacity=".28" />
+            </pattern>
+          </defs>
+          <g filter="url(#wm-glow)">
+            {letters(plain("term-t"), "term-g")}
+            <rect className="term-cursor" x="70" y="90" width="46" height="265" />
+          </g>
+          <rect width="1200" height="440" fill="url(#wm-scan)" />
+        </>
+      );
+
+    case "sticker":
+      return (
+        <>
+          <defs>
+            <pattern
+              id="wm-confetti"
+              width="60"
+              height="60"
+              patternUnits="userSpaceOnUse"
+            >
+              <circle cx="10" cy="12" r="3" fill="#ff7aa8" />
+              <circle cx="42" cy="38" r="3" fill="#ffb938" />
+              <path d="M30 6l4 6-6 0z" fill="#58c2a5" />
+              <path d="M8 44h9" stroke="#7a6cf0" strokeWidth="3" strokeLinecap="round" />
+            </pattern>
+          </defs>
+          <rect width="1200" height="440" fill="url(#wm-confetti)" opacity=".65" />
+          {letters(
+            (l, i) => (
+              <>
+                <T l={l} i={i} className="stk-shadow" />
+                <T l={l} i={i} className="stk-edge" />
+                <T l={l} i={i} className="stk-face" />
+              </>
+            ),
+            "stk",
+          )}
+        </>
+      );
+
+    case "aurora":
+      return (
+        <>
+          <defs>
+            <clipPath id="wm-aur-clip">{flat()}</clipPath>
+            <filter id="wm-aur-blur" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="46" />
+            </filter>
+          </defs>
+          <g clipPath="url(#wm-aur-clip)" className="aur">
+            <rect width="1200" height="440" fill="#0a1022" />
+            <g filter="url(#wm-aur-blur)">
+              <circle className="aur-a" cx="200" cy="220" r="150" fill="#35e0c0" />
+              <circle className="aur-b" cx="520" cy="140" r="170" fill="#8a6bff" />
+              <circle className="aur-c" cx="800" cy="300" r="160" fill="#ff5fb0" />
+              <circle className="aur-d" cx="1030" cy="170" r="150" fill="#4aa8ff" />
+            </g>
+          </g>
+          {letters(plain("aur-line"))}
+        </>
+      );
+
+    case "slice":
+      return (
+        <>
+          <defs>
+            {Array.from({ length: 5 }, (_, s) => (
+              <clipPath key={s} id={`wm-slice-${s}`}>
+                <rect x="0" y={62 + s * 59} width="1200" height="60" />
+              </clipPath>
+            ))}
+          </defs>
+          {Array.from({ length: 5 }, (_, s) => (
+            <g key={s} clipPath={`url(#wm-slice-${s})`}>
+              <g
+                className={`slice slice-${s % 2 ? "b" : "a"}`}
+                style={{ "--row": s } as CSSProperties}
+              >
+                {letters(plain())}
+              </g>
+            </g>
+          ))}
+        </>
+      );
+
+    case "extrude":
+      return (
+        <>
+          {Array.from({ length: 22 }, (_, k) => 22 - k).map((k) => (
+            <g
+              key={k}
+              className="ext"
+              style={
+                {
+                  "--k": k,
+                  "--dx": `${k * 2.8}px`,
+                  "--dy": `${k * 2.8}px`,
+                  "--shade": `hsl(${232 + k * 0.4} ${70 - k}% ${44 - k * 1.45}%)`,
+                } as CSSProperties
+              }
+            >
+              {letters(plain("ext-t"))}
+            </g>
+          ))}
+          <g className="ext-face">{letters(plain("ext-top"))}</g>
+        </>
+      );
+
+    case "topo":
+      return (
+        <>
+          {[8, 7, 6, 5, 4, 3, 2, 1].map((k) => (
+            <g
+              key={k}
+              className={`topo topo-${k % 2 ? "a" : "b"}`}
+              style={
+                { "--w": `${k * 9}px`, "--ring": 8 - k } as CSSProperties
+              }
+            >
+              {letters(plain("topo-t"))}
+            </g>
+          ))}
+          <g className="topo-core">{letters(plain("topo-t"))}</g>
+        </>
+      );
+
+    case "melt":
+      return (
+        <>
+          <defs>
+            {["a", "b"].map((id, n) => (
+              <filter
+                key={id}
+                id={`wm-melt-${id}`}
+                x="-10%"
+                y="-20%"
+                width="120%"
+                height="140%"
+              >
+                <feTurbulence
+                  type="fractalNoise"
+                  baseFrequency={n ? ".01 .028" : ".013 .03"}
+                  numOctaves="2"
+                  seed={n ? 9 : 3}
+                  result="n"
+                />
+                <feDisplacementMap in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G">
+                  <animate
+                    attributeName="scale"
+                    values="190;0"
+                    dur={n ? "1.9s" : "1.5s"}
+                    fill="freeze"
+                    calcMode="spline"
+                    keyTimes="0;1"
+                    keySplines=".16 .84 .3 1"
+                  />
+                </feDisplacementMap>
+              </filter>
+            ))}
+          </defs>
+          <g filter="url(#wm-melt-b)" className="melt-back">
+            {letters(plain("melt-b"))}
+          </g>
+          <g filter="url(#wm-melt-a)" className="melt-front">
+            {letters(plain("melt-f"))}
+          </g>
+        </>
+      );
+
+    case "marquee":
+      return (
+        <>
+          <defs>
+            <filter id="wm-bulb" x="-10%" y="-10%" width="120%" height="120%">
+              <feGaussianBlur stdDeviation="6" result="b" />
+              <feMerge>
+                <feMergeNode in="b" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+          {letters(plain("mq-body"))}
+          <g filter="url(#wm-bulb)">
+            {letters(plain("mq-bulb"), "mq-g")}
+          </g>
+        </>
+      );
+
+    case "stitch":
+      return (
+        <>
+          <defs>
+            <pattern
+              id="wm-thread"
+              width="9"
+              height="9"
+              patternUnits="userSpaceOnUse"
+              patternTransform="rotate(45)"
+            >
+              <rect width="9" height="9" fill="#2a3d6c" />
+              <path d="M0 4.5H9" stroke="#f5ead2" strokeWidth="3.2" />
+            </pattern>
+            <pattern
+              id="wm-weave"
+              width="6"
+              height="6"
+              patternUnits="userSpaceOnUse"
+            >
+              <path d="M0 0H6M0 3H6" stroke="#ffffff" strokeOpacity=".05" />
+              <path d="M0 0V6M3 0V6" stroke="#000" strokeOpacity=".08" />
+            </pattern>
+          </defs>
+          <rect width="1200" height="440" fill="url(#wm-weave)" />
+          {letters(
+            (l, i) => (
+              <>
+                <T l={l} i={i} className="st-fill" />
+                <T l={l} i={i} className="st-seam" />
+              </>
+            ),
+            "st",
+          )}
+        </>
+      );
+
+    case "foil":
+      return (
+        <>
+          <defs>
+            <clipPath id="wm-foil-clip">{flat()}</clipPath>
+            <linearGradient
+              id="wm-foil"
+              gradientUnits="userSpaceOnUse"
+              x1="0"
+              y1="0"
+              x2="420"
+              y2="0"
+              spreadMethod="repeat"
+              gradientTransform="rotate(24)"
+            >
+              <stop offset="0" stopColor="#ff7bd5" />
+              <stop offset=".2" stopColor="#ffe08a" />
+              <stop offset=".4" stopColor="#7dffd2" />
+              <stop offset=".6" stopColor="#6fb4ff" />
+              <stop offset=".8" stopColor="#b585ff" />
+              <stop offset="1" stopColor="#ff7bd5" />
+            </linearGradient>
+            <linearGradient id="wm-sheen" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0" stopColor="#fff" stopOpacity="0" />
+              <stop offset=".5" stopColor="#fff" stopOpacity=".85" />
+              <stop offset="1" stopColor="#fff" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <g clipPath="url(#wm-foil-clip)" className="foil">
+            <g className="foil-bands">
+              <rect x="-600" y="-200" width="2400" height="900" fill="url(#wm-foil)" />
+            </g>
+            <rect
+              className="foil-sheen"
+              x="-200"
+              y="0"
+              width="200"
+              height="440"
+              fill="url(#wm-sheen)"
+              transform="skewX(-18)"
+            />
+          </g>
+        </>
+      );
+  }
+}
+
 export function HeroPress() {
   const [edition, setEdition] = useState(0);
   const root = useRef<HTMLDivElement>(null);
@@ -35,7 +403,7 @@ export function HeroPress() {
         timer = setInterval(() => {
           if (!media.matches && visible && !document.hidden)
             setEdition((n) => (n + 1) % editions.length);
-        }, 2800);
+        }, 3400);
     };
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
@@ -52,155 +420,18 @@ export function HeroPress() {
       document.removeEventListener("visibilitychange", update);
     };
   }, []);
+  const name = editions[edition];
   return (
-    <div ref={root} className={`living-wordmark edition-${edition}`}>
+    <div ref={root} className={`living-wordmark wm-${name}`} data-edition={edition}>
       <h1 className="sr-only">LAB/ — An internet playground.</h1>
       <svg
-        key={edition}
+        key={name}
+        className="wm-svg"
         viewBox="0 0 1200 440"
         role="img"
         aria-label="LAB, a changing typographic edition"
       >
-        <defs>
-          <mask
-            id="lab-weave-reveal"
-            maskUnits="userSpaceOnUse"
-            x="0"
-            y="0"
-            width="1200"
-            height="440"
-          >
-            <rect width="1200" height="440" fill="black" />
-            {Array.from({ length: 13 }, (_, i) => (
-              <rect
-                key={i}
-                className={`weave-strip ${i % 2 ? "from-right" : "from-left"}`}
-                x="0"
-                y={i * 34}
-                width="1200"
-                height="35"
-                fill="white"
-                style={{ "--row": i } as React.CSSProperties}
-              />
-            ))}
-          </mask>
-          <pattern
-            id="lab-weave"
-            width="1200"
-            height="68"
-            patternUnits="userSpaceOnUse"
-          >
-            <rect width="1200" height="34" fill="#513969" />
-            <rect y="34" width="1200" height="34" fill="#8e5d7d" />
-            <path d="M0 33H1200M0 67H1200" stroke="#f8e6cd" strokeWidth="1.5" />
-          </pattern>
-          <pattern
-            id="lab-cursors"
-            width="28"
-            height="28"
-            patternUnits="userSpaceOnUse"
-          >
-            <path
-              d="m4 3 3 19 5-6 8-2Z"
-              fill="#f0efdc"
-              stroke="#252620"
-              strokeWidth="1.2"
-            />
-            <path d="m19 18 2 8 2-3 4-1Z" fill="#f36b50" />
-          </pattern>
-          <pattern
-            id="lab-dots"
-            width="10"
-            height="10"
-            patternUnits="userSpaceOnUse"
-          >
-            <circle cx="5" cy="5" r="3.7" fill="currentColor" />
-          </pattern>
-          <pattern
-            id="lab-wires"
-            width="12"
-            height="12"
-            patternUnits="userSpaceOnUse"
-          >
-            <path
-              d="M0 0H12V12H0Z"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1"
-            />
-          </pattern>
-          <pattern
-            id="lab-pixels"
-            width="16"
-            height="16"
-            patternUnits="userSpaceOnUse"
-          >
-            <rect x="1" y="1" width="13" height="13" fill="currentColor" />
-          </pattern>
-          <pattern
-            id="lab-lines"
-            width="8"
-            height="8"
-            patternUnits="userSpaceOnUse"
-          >
-            <path d="M0 2H8" stroke="currentColor" strokeWidth="3" />
-          </pattern>
-          <linearGradient id="lab-chrome" x2="0" y2="1">
-            <stop stopColor="#f9fcff" />
-            <stop offset=".4" stopColor="#929eae" />
-            <stop offset=".48" stopColor="#fff" />
-            <stop offset=".52" stopColor="#202d45" />
-            <stop offset=".8" stopColor="#c5d8e8" />
-            <stop offset="1" stopColor="#fff" />
-          </linearGradient>
-          <mask id="lab-stencil">
-            <rect width="1200" height="440" fill="white" />
-            <path
-              d="M0 205H1200M260 0V440M800 0V440"
-              stroke="black"
-              strokeWidth="12"
-            />
-          </mask>
-          <linearGradient id="lab-glass" x2="1" y2="1">
-            <stop stopColor="#fff" stopOpacity=".9" />
-            <stop offset=".45" stopColor="#fff" stopOpacity=".13" />
-            <stop offset=".55" stopColor="#d4ffff" stopOpacity=".65" />
-            <stop offset="1" stopColor="#fff" stopOpacity=".2" />
-          </linearGradient>
-          <linearGradient id="lab-spectrum">
-            <stop stopColor="#ff604e" />
-            <stop offset=".45" stopColor="#6534e8" />
-            <stop offset="1" stopColor="#008f80" />
-          </linearGradient>
-          <pattern
-            id="lab-blueprint"
-            width="30"
-            height="30"
-            patternUnits="userSpaceOnUse"
-          >
-            <path d="M30 0H0V30" fill="none" stroke="#ffffff24" />
-          </pattern>
-        </defs>
-        {edition === 1 && (
-          <rect width="1200" height="440" fill="url(#lab-blueprint)" />
-        )}
-        <g
-          className="living-letters"
-          mask={edition === 3 ? "url(#lab-weave-reveal)" : undefined}
-        >
-          {"LAB/".split("").map((letter, i) => (
-            <text
-              key={i}
-              x={70 + i * 270}
-              y="355"
-              textLength={letter === "/" ? 180 : 250}
-              lengthAdjust="spacingAndGlyphs"
-              style={{ "--letter": i } as React.CSSProperties}
-            >
-              {letter}
-            </text>
-          ))}
-        </g>
+        <Art name={name} />
       </svg>
     </div>
   );
