@@ -7,6 +7,7 @@ export const CURVE_MODES = ["bezier", "spring", "perceptual"] as const;
 export type CurveMode = (typeof CURVE_MODES)[number];
 
 export const BENCHES = [
+  { id: "moves", label: "Moves" },
   { id: "sheet", label: "Sheet" },
   { id: "press", label: "Press" },
   { id: "toggle", label: "Toggle" },

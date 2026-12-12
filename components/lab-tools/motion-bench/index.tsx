@@ -6,7 +6,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type KeyboardEvent,
 } from "react";
 import {
@@ -21,6 +20,7 @@ import {
   Toggle,
   copyText,
   downloadText,
+  usePersistentState,
   useRaf,
   useReducedMotion,
   useToast,
@@ -53,18 +53,17 @@ import { regimeLabel } from "./spring";
 import { CurveGraph } from "./graph";
 import { Bench, type BenchRenderer } from "./benches";
 
-const ACID = "#e5e94b";
-const CORAL = "#ff795b";
-const HOLD_MS = 520;
+const HOLD_MS = 1800;
 const SPEEDS = [1, 0.5, 0.25, 0.1] as const;
 
 const BENCH_HINTS: Record<BenchId, string> = {
+  moves: "Four everyday moves, one curve, one clock.",
   sheet: "A bottom sheet rises over a dimmed library.",
   press: "A primary action releases from a pressed state.",
   toggle: "A switch settles into its on state.",
   reorder: "Four cards trade places with a FLIP move.",
   modal: "A dialog scales in over the page.",
-  toast: "A notification arrives above the dock.",
+  toast: "A confirmation arrives from below.",
   counter: "A number and its bars count to target.",
   drag: "Drag and flick; velocity decides the snap.",
 };
@@ -149,74 +148,30 @@ function BenchSide({
   curve,
   bench,
   register,
-  solo,
-  index,
+  showHead,
 }: {
   side: "a" | "b";
   curve: MotionCurve;
   bench: BenchId;
   register: (renderer: BenchRenderer) => () => void;
-  solo: boolean;
-  index: number;
+  showHead: boolean;
 }) {
-  const accent = side === "a" ? ACID : CORAL;
   return (
-    <div
-      className={`mb-side${solo ? " is-solo" : ""}`}
-      style={{ ["--mb-accent" as string]: accent } as CSSProperties}
-    >
-      <div className="mb-side-head">
-        <span className="mb-side-tag">
-          <i aria-hidden="true" />
-          {side.toUpperCase()} · {side === "a" ? "Live" : "Pinned"}
-        </span>
-        <span className="mb-side-mode">{curveTitle(curve.mode)}</span>
-        <span className="mb-side-val">
-          {fmtMs(curve.durationMs)} · {overshootLabel(curve.overshoot)}
-        </span>
-      </div>
-      <div className="mb-side-view">
-        {solo ? (
-          <div className="mb-side-info">
-            <span className="mb-info-kicker">
-              Test {String(index + 1).padStart(2, "0")} / 08
-            </span>
-            <strong className="mb-info-name">
-              {BENCHES.find((b) => b.id === bench)?.label}
-            </strong>
-            <p className="mb-info-copy">{BENCH_HINTS[bench]}</p>
-            <dl className="mb-info-list">
-              <div>
-                <dt>Settle</dt>
-                <dd>{fmtMs(curve.durationMs)}</dd>
-              </div>
-              <div>
-                <dt>Overshoot</dt>
-                <dd>{overshootLabel(curve.overshoot)}</dd>
-              </div>
-              <div>
-                <dt>Peak</dt>
-                <dd>{fmtMs(curve.peakMs)}</dd>
-              </div>
-              <div>
-                <dt>Frames</dt>
-                <dd>{frameCount(curve.durationMs)}</dd>
-              </div>
-            </dl>
-            <span className="mb-info-foot">
-              {curve.mode === "bezier"
-                ? "Drag the points above. Every test runs on one clock."
-                : "Tune the spring in the panel. Every test runs on one clock."}
-            </span>
-          </div>
-        ) : null}
-        <div className="mb-side-slot">
-          <Bench id={bench} side={side} curve={curve} register={register} />
+    <div className={`mb-side mb-side--${side}`}>
+      {showHead ? (
+        <div className="mb-side-head">
+          <span className="mb-side-tag">
+            <i aria-hidden="true" />
+            {side.toUpperCase()}
+            <em>{side === "a" ? "Live" : "Pinned"}</em>
+          </span>
+          <span className="mb-side-val">
+            {curveTitle(curve.mode)} · {fmtMs(curve.durationMs)}
+          </span>
         </div>
-        <span className="mb-corner mb-corner--tl" aria-hidden="true" />
-        <span className="mb-corner mb-corner--tr" aria-hidden="true" />
-        <span className="mb-corner mb-corner--bl" aria-hidden="true" />
-        <span className="mb-corner mb-corner--br" aria-hidden="true" />
+      ) : null}
+      <div className={`mb-side-view${bench === "moves" ? " is-bare" : ""}`}>
+        <Bench id={bench} side={side} curve={curve} register={register} />
       </div>
     </div>
   );
@@ -236,6 +191,7 @@ export default function MotionBench() {
   const [playing, setPlaying] = useState(false);
   const [onScreen, setOnScreen] = useState(true);
   const [stops, setStops] = useState(64);
+  const [theme, setTheme] = usePersistentState<"light" | "dark">("motion-bench-theme", "light");
 
   const shellRef = useRef<HTMLDivElement>(null);
   const timeRef = useRef<HTMLSpanElement>(null);
@@ -378,12 +334,15 @@ export default function MotionBench() {
 
   const toggleCompare = (value: boolean) => {
     setCompare(value);
+    // A/B needs one move to compare, so the overview hands over to the sheet.
+    if (value && bench === "moves") setBench("sheet");
     restart();
   };
 
   const pinB = () => {
     setPinned(settings);
     setCompare(true);
+    if (bench === "moves") setBench("sheet");
     restart();
   };
 
@@ -459,23 +418,38 @@ export default function MotionBench() {
   const duration = total;
 
   const stage = (
-    <div className="mb-shell" ref={shellRef}>
-      <div className="mb-rail">
+    <div className="mb-shell" ref={shellRef} data-theme={theme}>
+      <header className="mb-rail">
         <span className="mb-brand">
           <span className="mb-mark" aria-hidden="true" />
           Motion Bench
         </span>
-        <span className="mb-live" data-playing={playing}>
+        <span className="mb-rail-sum">
+          <b>{activePreset ? activePreset.name : "Custom"}</b>
           <i aria-hidden="true" />
-          {playing ? "Live" : "Paused"}
+          {curveTitle(settings.mode)}
+          <i aria-hidden="true" />
+          <span className="mb-num-text">{fmtMs(total)}</span>
         </span>
         <span className="mb-rail-spacer" />
-        <span className="mb-rail-sum">
-          {activePreset ? activePreset.name : "Custom"} · {curveTitle(settings.mode)}
-        </span>
-        <span className="mb-rail-dur">{fmtMs(total)}</span>
         {reduced ? <span className="mb-rail-tag">Reduced motion</span> : null}
-      </div>
+        <span className="mb-live" data-playing={playing}>
+          <i aria-hidden="true" />
+          {playing ? "Playing" : "Paused"}
+        </span>
+        <div className="mb-theme" role="group" aria-label="Stage theme">
+          {(["light", "dark"] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={theme === value}
+              onClick={() => setTheme(value)}
+            >
+              {value === "light" ? "Light" : "Dark"}
+            </button>
+          ))}
+        </div>
+      </header>
 
       <div className="mb-tabs" role="tablist" aria-label="Test bench">
         {BENCHES.map((item, index) => (
@@ -499,39 +473,89 @@ export default function MotionBench() {
         ))}
       </div>
 
-      <CurveGraph
-        curveA={curveA}
-        curveB={curveB}
-        compare={compare}
-        total={total}
-        register={register}
-        onBezierChange={(next) => patchBezier(next)}
-      />
-
-      <div
-        className={`mb-bench${compare ? " is-compare" : ""}`}
-        id="mb-bench-panel"
-        role="tabpanel"
-        aria-labelledby={`mb-tab-${bench}`}
-      >
-        <BenchSide
-          side="a"
-          curve={curveA}
-          bench={bench}
-          register={register}
-          solo={!compare}
-          index={BENCHES.findIndex((b) => b.id === bench)}
-        />
-        {compare ? (
-          <BenchSide
-            side="b"
-            curve={curveB}
-            bench={bench}
+      <div className="mb-body">
+        <section className="mb-card mb-curve" aria-label="Curve editor">
+          <div className="mb-card-head">
+            <div className="mb-card-title">
+              <strong>Curve</strong>
+              <span>{curveTitle(settings.mode)}</span>
+            </div>
+            <div className="mb-legend">
+              <span className="mb-legend-item is-a">
+                <i />
+                A<em>{fmtMs(curveA.durationMs)}</em>
+              </span>
+              {compare ? (
+                <span className="mb-legend-item is-b">
+                  <i />
+                  B<em>{fmtMs(curveB.durationMs)}</em>
+                </span>
+              ) : null}
+            </div>
+          </div>
+          <CurveGraph
+            curveA={curveA}
+            curveB={curveB}
+            compare={compare}
+            total={total}
             register={register}
-            solo={false}
-            index={BENCHES.findIndex((b) => b.id === bench)}
+            onBezierChange={(next) => patchBezier(next)}
           />
-        ) : null}
+          <dl className="mb-stats">
+            <div>
+              <dt>Settle</dt>
+              <dd>{fmtMs(curveA.durationMs)}</dd>
+            </div>
+            <div>
+              <dt>Overshoot</dt>
+              <dd>{overshootLabel(curveA.overshoot)}</dd>
+            </div>
+            <div>
+              <dt>Peak</dt>
+              <dd>{fmtMs(curveA.peakMs)}</dd>
+            </div>
+            <div className="mb-stat-extra">
+              <dt>{curveA.spring ? "Damping ζ" : "Frames"}</dt>
+              <dd>
+                {curveA.spring
+                  ? curveA.spring.zeta.toFixed(2)
+                  : frameCount(curveA.durationMs)}
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <section
+          className={`mb-card mb-preview${compare ? " is-compare" : ""}`}
+          id="mb-bench-panel"
+          role="tabpanel"
+          aria-labelledby={`mb-tab-${bench}`}
+        >
+          <div className="mb-card-head">
+            <div className="mb-card-title">
+              <strong>{benchLabel}</strong>
+              <span>{BENCH_HINTS[bench]}</span>
+            </div>
+          </div>
+          <div className="mb-bench">
+            <BenchSide
+              side="a"
+              curve={curveA}
+              bench={bench}
+              register={register}
+              showHead={compare}
+            />
+            {compare ? (
+              <BenchSide
+                side="b"
+                curve={curveB}
+                bench={bench}
+                register={register}
+                showHead
+              />
+            ) : null}
+          </div>
+        </section>
       </div>
 
       <div className="mb-transport">
@@ -773,11 +797,11 @@ export default function MotionBench() {
         />
         <div className="mb-pair">
           <div className="mb-pair-row">
-            <span className="mb-pair-tag" style={{ color: ACID }}>A</span>
+            <span className="mb-pair-tag is-a">A</span>
             <code>{curveTitle(curveA.mode)} · {fmtMs(curveA.durationMs)}</code>
           </div>
           <div className="mb-pair-row">
-            <span className="mb-pair-tag" style={{ color: CORAL }}>B</span>
+            <span className="mb-pair-tag is-b">B</span>
             <code>{curveTitle(curveB.mode)} · {fmtMs(curveB.durationMs)}</code>
           </div>
         </div>
@@ -834,7 +858,7 @@ export default function MotionBench() {
       slug="motion-bench"
       stage={stage}
       panel={panel}
-      stageTone="dark"
+      stageTone="light"
       toast={toast}
     />
   );

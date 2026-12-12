@@ -1,5 +1,13 @@
 "use client";
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import { useElementSize } from "@/components/lab-kit";
 import type { BenchId, Frame } from "./model";
 import type { MotionCurve } from "./curve";
 import { linearEasingAt } from "./linear";
@@ -14,6 +22,11 @@ type BenchProps = {
 };
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+
+/** Every scene is drawn on one natural canvas, then scaled to fit its slot. */
+export const SCENE_W = 320;
+export const SCENE_H = 240;
+const ScaleContext = createContext(1);
 
 function usePlayer(
   side: "a" | "b",
@@ -40,7 +53,7 @@ function Svg({ children }: { children: ReactNode }) {
       aria-hidden="true"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.6"
+      strokeWidth="1.7"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
@@ -49,67 +62,94 @@ function Svg({ children }: { children: ReactNode }) {
   );
 }
 
+/** Scales a natural-size scene to whatever room its slot has. */
+function Scene({ children, max = 1.5 }: { children: ReactNode; max?: number }) {
+  const [ref, size] = useElementSize<HTMLDivElement>();
+  const fit = size.width
+    ? Math.min(
+        max,
+        Math.max(0.2, (size.width - 12) / SCENE_W),
+        Math.max(0.2, (size.height - 12) / SCENE_H),
+      )
+    : 1;
+  return (
+    <div className="mb-scene-slot" ref={ref}>
+      <ScaleContext.Provider value={fit}>
+        <div
+          className="mb-scene-fit"
+          style={{
+            width: SCENE_W,
+            height: SCENE_H,
+            transform: `translate(-50%, -50%) scale(${fit.toFixed(4)})`,
+            opacity: size.width ? 1 : 0,
+          }}
+        >
+          {children}
+        </div>
+      </ScaleContext.Provider>
+    </div>
+  );
+}
+
 /* ───────────────────────────── sheet ───────────────────────────── */
+
+const TRACKS = [
+  { title: "Night Shift", sub: "Marlowe · 3:42", tone: "a" },
+  { title: "Glass Harbour", sub: "Ines Vale · 4:05", tone: "b" },
+];
 
 function SheetBench({ side, register }: BenchProps) {
   const sheet = useRef<HTMLDivElement>(null);
   const scrim = useRef<HTMLDivElement>(null);
-  const handle = useRef<HTMLSpanElement>(null);
+  const grip = useRef<HTMLSpanElement>(null);
   usePlayer(side, register, (p) => {
     const lift = clamp01(p);
-    const y = (1 - lift) * 108;
+    const y = (1 - lift) * 106;
     if (sheet.current) sheet.current.style.transform = `translate3d(0, ${y.toFixed(2)}%, 0)`;
-    if (scrim.current) scrim.current.style.opacity = (lift * 0.42).toFixed(3);
-    if (handle.current) handle.current.style.opacity = String(0.35 + lift * 0.65);
+    if (scrim.current) scrim.current.style.opacity = (lift * 0.5).toFixed(3);
+    if (grip.current) grip.current.style.opacity = String(0.4 + lift * 0.6);
   });
   return (
-    <div className="mb-window mb-sheet-demo">
-      <div className="mb-win-head">
-        <span className="mb-avatar" />
-        <span className="mb-win-title">Library</span>
-        <span className="mb-win-pill">24 tracks</span>
+    <div className="mb-scene">
+      <div className="mb-app-head">
+        <span className="mb-app-title">Library</span>
+        <span className="mb-app-meta">24 tracks</span>
       </div>
-      <div className="mb-track-list" aria-hidden="true">
-        <div className="mb-track is-on">
-          <span className="mb-art mb-art--a" />
-          <span className="mb-track-lines">
-            <i style={{ width: "62%" }} />
-            <i style={{ width: "38%" }} />
-          </span>
-          <span className="mb-eq"><i /><i /><i /></span>
-        </div>
-        <div className="mb-track">
-          <span className="mb-art mb-art--b" />
-          <span className="mb-track-lines">
-            <i style={{ width: "54%" }} />
-            <i style={{ width: "44%" }} />
-          </span>
-        </div>
+      <div className="mb-rows" aria-hidden="true">
+        {TRACKS.map((t) => (
+          <div className="mb-row" key={t.title}>
+            <span className={`mb-art mb-art--${t.tone}`} />
+            <span className="mb-row-copy">
+              <strong>{t.title}</strong>
+              <em>{t.sub}</em>
+            </span>
+          </div>
+        ))}
       </div>
       <div className="mb-sheet-scrim" ref={scrim} />
       <div className="mb-sheet" ref={sheet}>
-        <span className="mb-sheet-grip" ref={handle} />
+        <span className="mb-sheet-grip" ref={grip} />
         <div className="mb-sheet-title">
-          <strong>Share this track</strong>
-          <span>4.2 MB · lossless</span>
+          <strong>Share track</strong>
+          <span>4.2 MB</span>
         </div>
         <div className="mb-sheet-actions">
-          {["Copy link", "Message", "AirDrop", "Save"].map((label, i) => (
+          {["Copy link", "Message", "Save"].map((label, i) => (
             <span className="mb-sheet-act" key={label}>
               <span className="mb-act-icon">
-                {i === 0 ? <Svg><path d="M7 6h8v9H5V6" /><path d="M10 3v7M7.5 5.5 10 3l2.5 2.5" /></Svg>
-                  : i === 1 ? <Svg><path d="M3 5h14v9H8l-4 3v-3H3z" /></Svg>
-                  : i === 2 ? <Svg><path d="M10 13V4M6.5 7 10 3.5 13.5 7" /><path d="M4 11v5h12v-5" /></Svg>
-                  : <Svg><path d="M4 10h12M4 6h12M4 14h8" /></Svg>}
+                {i === 0 ? (
+                  <Svg><path d="M8.5 11.5a3 3 0 0 0 4.2 0l2.8-2.8a3 3 0 0 0-4.2-4.2l-.9.9" /><path d="M11.5 8.5a3 3 0 0 0-4.2 0L4.5 11.3a3 3 0 0 0 4.2 4.2l.9-.9" /></Svg>
+                ) : i === 1 ? (
+                  <Svg><path d="M3.5 5.5h13v8h-7l-3.5 3v-3h-2.5z" /></Svg>
+                ) : (
+                  <Svg><path d="M5.5 3.5h9v13L10 13.5l-4.5 3z" /></Svg>
+                )}
               </span>
               <span>{label}</span>
             </span>
           ))}
         </div>
-        <div className="mb-sheet-rows">
-          <span><i>Add to queue</i><em>Next</em></span>
-          <span><i>Go to album</i><em>Night Shift</em></span>
-        </div>
+        <div className="mb-sheet-cta">Send link</div>
       </div>
     </div>
   );
@@ -127,8 +167,8 @@ function PressBench({ side, register }: BenchProps) {
     const scale = 0.94 + q * 0.06;
     if (button.current) button.current.style.transform = `scale(${scale.toFixed(4)})`;
     if (ripple.current) {
-      ripple.current.style.transform = `scale(${(1 + q * 0.55).toFixed(3)})`;
-      ripple.current.style.opacity = String((1 - q) * 0.45);
+      ripple.current.style.transform = `scale(${(1 + q * 0.4).toFixed(3)})`;
+      ripple.current.style.opacity = String((1 - q) * 0.5);
     }
     if (check.current) {
       check.current.style.opacity = String(clamp01((q - 0.45) / 0.3));
@@ -137,19 +177,22 @@ function PressBench({ side, register }: BenchProps) {
     if (label.current) label.current.textContent = q > 0.55 ? "Published" : "Publish changes";
   });
   return (
-    <div className="mb-card mb-press-demo">
-      <div className="mb-card-eyebrow">Release 4.2</div>
+    <div className="mb-scene mb-scene--pad">
+      <div className="mb-eyebrow-sm">Release 4.2</div>
       <div className="mb-press-copy">
         <strong>Ready to ship</strong>
         <span>Three changes, one review.</span>
       </div>
+      <ul className="mb-press-list" aria-hidden="true">
+        <li><i />Spring tokens updated</li>
+        <li><i />Sheet motion tightened</li>
+      </ul>
       <div className="mb-press-row">
         <div className="mb-press-btn" ref={button}>
           <span className="mb-press-ripple" ref={ripple} />
           <span className="mb-press-check" ref={check}><Svg><path d="M4 10.5 8 14l8-9" /></Svg></span>
           <span className="mb-press-label" ref={label}>Publish changes</span>
         </div>
-        <span className="mb-press-note">⌘ ↵</span>
       </div>
     </div>
   );
@@ -157,34 +200,51 @@ function PressBench({ side, register }: BenchProps) {
 
 /* ───────────────────────────── toggle ───────────────────────────── */
 
+const KNOB_TRAVEL = 22;
+
 function ToggleBench({ side, register }: BenchProps) {
   const knob = useRef<HTMLSpanElement>(null);
   const fill = useRef<HTMLSpanElement>(null);
   const state = useRef<HTMLSpanElement>(null);
   usePlayer(side, register, (p) => {
     const q = clamp01(p);
-    if (knob.current) knob.current.style.transform = `translate3d(${(q * 20).toFixed(2)}px, 0, 0)`;
-    if (fill.current) fill.current.style.transform = `scaleX(${q.toFixed(3)})`;
+    if (knob.current) knob.current.style.transform = `translate3d(${(q * KNOB_TRAVEL).toFixed(2)}px, 0, 0)`;
+    if (fill.current) fill.current.style.opacity = q.toFixed(3);
     if (state.current) state.current.textContent = q > 0.5 ? "On" : "Off";
   });
   return (
-    <div className="mb-card mb-toggle-demo">
-      <div className="mb-card-eyebrow">Playback</div>
+    <div className="mb-scene">
+      <div className="mb-app-head">
+        <span className="mb-app-title">Playback</span>
+        <span className="mb-app-meta">Settings</span>
+      </div>
       <div className="mb-setting-row">
         <span className="mb-setting-copy">
           <strong>Spatial audio</strong>
-          <span>Head tracking for supported devices</span>
+          <span ref={state}>Off</span>
         </span>
         <span className="mb-switch" role="presentation">
           <span className="mb-switch-fill" ref={fill} />
           <span className="mb-switch-knob" ref={knob} />
         </span>
-        <span className="mb-switch-state" ref={state}>Off</span>
       </div>
-      <div className="mb-setting-row is-muted">
+      <div className="mb-setting-row">
+        <span className="mb-setting-copy">
+          <strong>Lossless</strong>
+          <span>Up to 24-bit</span>
+        </span>
+        <span className="mb-switch is-on" role="presentation">
+          <span className="mb-switch-fill" style={{ opacity: 1 }} />
+          <span
+            className="mb-switch-knob"
+            style={{ transform: `translate3d(${KNOB_TRAVEL}px, 0, 0)` }}
+          />
+        </span>
+      </div>
+      <div className="mb-setting-row">
         <span className="mb-setting-copy">
           <strong>Crossfade</strong>
-          <span>Overlap tracks for 8 seconds</span>
+          <span>8 seconds</span>
         </span>
         <span className="mb-mini-bar"><i /></span>
       </div>
@@ -195,12 +255,12 @@ function ToggleBench({ side, register }: BenchProps) {
 /* ─────────────────────────── card reorder ─────────────────────────── */
 
 const QUEUE = [
-  { id: "type", label: "Type scale", meta: "04 tokens" },
-  { id: "color", label: "Color ramp", meta: "11 steps" },
-  { id: "space", label: "Space grid", meta: "8pt" },
-  { id: "motion", label: "Motion set", meta: "03 curves" },
+  { id: "type", label: "Night Shift", meta: "Marlowe", dur: "3:42", tone: "a" },
+  { id: "color", label: "Glass Harbour", meta: "Ines Vale", dur: "4:05", tone: "b" },
+  { id: "space", label: "Slow Lantern", meta: "Quiet Hours", dur: "2:58", tone: "c" },
+  { id: "motion", label: "Paper Moons", meta: "Okafor", dur: "3:21", tone: "d" },
 ];
-const ROW_STEP = 46;
+const ROW_STEP = 48;
 const SHUFFLE: Record<string, number> = { type: 2, color: 0, space: 3, motion: 1 };
 
 function ReorderBench({ side, register }: BenchProps) {
@@ -219,7 +279,7 @@ function ReorderBench({ side, register }: BenchProps) {
       const active = item.id === lead ? lift : 0;
       el.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0) scale(${(1 + active * 0.035).toFixed(4)})`;
       el.style.zIndex = active > 0.02 ? "3" : "1";
-      el.style.boxShadow = active > 0.02 ? "0 18px 34px -18px rgba(0,0,0,.8)" : "none";
+      el.style.setProperty("--mb-lift", active.toFixed(3));
     }
   };
 
@@ -253,29 +313,37 @@ function ReorderBench({ side, register }: BenchProps) {
   });
 
   return (
-    <div className="mb-queue">
-      <div className="mb-queue-head">
-        <span>Queue</span>
-        <span>{QUEUE.length} items</span>
+    <div className="mb-scene">
+      <div className="mb-app-head">
+        <span className="mb-app-title">Up next</span>
+        <span className="mb-app-meta">{QUEUE.length} songs</span>
       </div>
       <div className="mb-queue-list">
         {QUEUE.map((item) => (
           <div
-            className={`mb-queue-card mb-queue-card--${item.id}`}
+            className="mb-queue-card"
             key={item.id}
             data-card={item.id}
-            style={{ ["--mb-slot" as string]: SHUFFLE[item.id] } as CSSProperties}
+            style={{
+              transform: `translate3d(0, ${SHUFFLE[item.id] * ROW_STEP}px, 0)`,
+            } as CSSProperties}
             ref={(el) => {
               nodes.current[item.id] = el;
             }}
           >
-            <span className="mb-queue-handle" aria-hidden="true">⠿</span>
-            <span className="mb-queue-swatch" />
-            <span className="mb-queue-copy">
+            <span className="mb-queue-handle" aria-hidden="true">
+              <svg viewBox="0 0 10 16" width="10" height="16">
+                <circle cx="3" cy="3" r="1.3" /><circle cx="7" cy="3" r="1.3" />
+                <circle cx="3" cy="8" r="1.3" /><circle cx="7" cy="8" r="1.3" />
+                <circle cx="3" cy="13" r="1.3" /><circle cx="7" cy="13" r="1.3" />
+              </svg>
+            </span>
+            <span className={`mb-art mb-art--${item.tone}`} />
+            <span className="mb-row-copy">
               <strong>{item.label}</strong>
               <em>{item.meta}</em>
             </span>
-            <span className="mb-queue-dots" aria-hidden="true">···</span>
+            <span className="mb-queue-dur">{item.dur}</span>
           </div>
         ))}
       </div>
@@ -290,17 +358,17 @@ function ModalBench({ side, register }: BenchProps) {
   const dialog = useRef<HTMLDivElement>(null);
   usePlayer(side, register, (p) => {
     const q = clamp01(p);
-    if (scrim.current) scrim.current.style.opacity = (q * 0.62).toFixed(3);
+    if (scrim.current) scrim.current.style.opacity = (q * 0.55).toFixed(3);
     if (dialog.current) {
       dialog.current.style.opacity = String(clamp01(q * 2.2));
-      dialog.current.style.transform = `translate3d(0, ${((1 - q) * 10).toFixed(2)}px, 0) scale(${(0.9 + q * 0.1).toFixed(4)})`;
+      dialog.current.style.transform = `translate3d(0, ${((1 - q) * 12).toFixed(2)}px, 0) scale(${(0.9 + q * 0.1).toFixed(4)})`;
     }
   });
   return (
-    <div className="mb-window mb-modal-demo">
-      <div className="mb-win-head">
-        <span className="mb-win-title">Workspace</span>
-        <span className="mb-win-pill">Draft</span>
+    <div className="mb-scene">
+      <div className="mb-app-head">
+        <span className="mb-app-title">Workspace</span>
+        <span className="mb-app-meta">Draft</span>
       </div>
       <div className="mb-modal-lines" aria-hidden="true">
         <span style={{ width: "72%" }} />
@@ -313,9 +381,9 @@ function ModalBench({ side, register }: BenchProps) {
       <div className="mb-modal-scrim" ref={scrim} />
       <div className="mb-dialog-wrap">
         <div className="mb-dialog" ref={dialog}>
-          <div className="mb-dialog-icon"><Svg><path d="M10 3v4M10 13v1.5M3 10h4M13 10h1.5" /><circle cx="10" cy="10" r="2.4" /></Svg></div>
+          <div className="mb-dialog-icon"><Svg><path d="M10 3.5v9M6.5 7 10 3.5 13.5 7" /><path d="M4 12.5v3h12v-3" /></Svg></div>
           <strong>Publish this version?</strong>
-          <p>Everyone with the link will see the new draft. You can restore the previous one for 30 days.</p>
+          <p>Everyone with the link will see the new draft.</p>
           <div className="mb-dialog-actions">
             <span className="mb-dialog-cancel">Cancel</span>
             <span className="mb-dialog-ok">Publish</span>
@@ -328,36 +396,37 @@ function ModalBench({ side, register }: BenchProps) {
 
 /* ──────────────────────────── toast ──────────────────────────── */
 
+const CHART = [38, 56, 44, 72, 60, 84, 66, 92, 74, 88, 62, 80];
+
 function ToastBench({ side, register }: BenchProps) {
   const toast = useRef<HTMLDivElement>(null);
   usePlayer(side, register, (p) => {
     const q = p;
     if (toast.current) {
       toast.current.style.opacity = String(clamp01(q * 1.8));
-      toast.current.style.transform = `translate3d(0, ${((1 - q) * 34).toFixed(2)}px, 0) scale(${(0.96 + q * 0.04).toFixed(4)})`;
+      toast.current.style.transform = `translate3d(0, ${((1 - q) * 44).toFixed(2)}px, 0) scale(${(0.96 + q * 0.04).toFixed(4)})`;
     }
   });
   return (
-    <div className="mb-window mb-toast-demo">
-      <div className="mb-win-head">
-        <span className="mb-win-title">Deploys</span>
-        <span className="mb-win-pill is-live"><i /> Live</span>
+    <div className="mb-scene">
+      <div className="mb-app-head">
+        <span className="mb-app-title">Deploys</span>
+        <span className="mb-pill-live"><i />Live</span>
+      </div>
+      <div className="mb-metric">
+        <strong>98.2%</strong>
+        <span>Success rate, 30 days</span>
       </div>
       <div className="mb-toast-chart" aria-hidden="true">
-        {[38, 56, 44, 72, 60, 84, 66, 92, 74, 88, 62, 80].map((h, i) => (
+        {CHART.map((h, i) => (
           <span key={i} style={{ height: `${h}%` }} />
         ))}
-      </div>
-      <div className="mb-toast-bar">
-        <span className="mb-toast-dot" />
-        <span>production · main</span>
-        <span>2m ago</span>
       </div>
       <div className="mb-toast" ref={toast} role="presentation">
         <span className="mb-toast-icon"><Svg><path d="M4 10.5 8 14l8-9" /></Svg></span>
         <span className="mb-toast-copy">
           <strong>Project published</strong>
-          <em>12 pages rebuilt in 4.1s</em>
+          <em>12 pages rebuilt in 4.1 s</em>
         </span>
         <span className="mb-toast-undo">Undo</span>
       </div>
@@ -389,14 +458,13 @@ function CounterBench({ side, register }: BenchProps) {
     }
   });
   return (
-    <div className="mb-card mb-counter-demo">
+    <div className="mb-scene mb-scene--pad">
       <div className="mb-counter-top">
-        <span className="mb-card-eyebrow">Weekly installs</span>
+        <span className="mb-eyebrow-sm">Weekly installs</span>
         <span className="mb-badge" ref={badge}>+18.2%</span>
       </div>
       <div className="mb-counter-value">
         <span ref={value}>0</span>
-        <em>installs</em>
       </div>
       <div className="mb-counter-bars" aria-hidden="true">
         {BAR_HEIGHTS.map((h, i) => (
@@ -419,10 +487,16 @@ function CounterBench({ side, register }: BenchProps) {
 
 /* ───────────────────────────── drag ───────────────────────────── */
 
-const SLOT = 48;
-const SLOTS = [-96, -48, 0, 48, 96];
+const SLOT = 56;
+const SLOTS = [-112, -56, 0, 56, 112];
+const DRAG_LIMIT = 116;
 
 function DragBench({ side, curve, register }: BenchProps) {
+  const scale = useContext(ScaleContext);
+  const scaleRef = useRef(scale);
+  useEffect(() => {
+    scaleRef.current = scale;
+  });
   const card = useRef<HTMLDivElement>(null);
   const base = useRef(0);
   const interacted = useRef(false);
@@ -440,7 +514,7 @@ function DragBench({ side, curve, register }: BenchProps) {
 
   const paint = () => {
     if (card.current) {
-      card.current.style.transform = `translate3d(${base.current.toFixed(2)}px, 0, 0) rotate(${(base.current * 0.018).toFixed(3)}deg)`;
+      card.current.style.transform = `translate3d(${base.current.toFixed(2)}px, 0, 0) rotate(${(base.current * 0.02).toFixed(3)}deg)`;
     }
   };
 
@@ -455,19 +529,19 @@ function DragBench({ side, curve, register }: BenchProps) {
       lastWall.current = wall;
     }
     if (interacted.current || dragging.current || anim.current) return;
-    const x = (1 - Math.max(0, p)) * 96;
+    const x = (1 - Math.max(0, p)) * 112;
     base.current = x;
     paint();
   });
 
   const release = (v: number) => {
     const c = curveRef.current;
-    const projected = base.current + v * 110;
+    const projected = base.current + v * 120;
     const target = SLOTS.reduce((best, slot) =>
       Math.abs(slot - projected) < Math.abs(best - projected) ? slot : best,
     );
     const distance = Math.abs(target - base.current);
-    const duration = Math.max(160, c.durationMs * (0.55 + (distance / 192) * 0.45));
+    const duration = Math.max(160, c.durationMs * (0.55 + (distance / 224) * 0.45));
     const from = base.current;
     const el = card.current;
     if (!el) return;
@@ -484,8 +558,8 @@ function DragBench({ side, curve, register }: BenchProps) {
     }
     const animation = el.animate(
       [
-        { transform: `translate3d(${from.toFixed(2)}px, 0, 0) rotate(${(from * 0.018).toFixed(3)}deg)` },
-        { transform: `translate3d(${target.toFixed(2)}px, 0, 0) rotate(${(target * 0.018).toFixed(3)}deg)` },
+        { transform: `translate3d(${from.toFixed(2)}px, 0, 0) rotate(${(from * 0.02).toFixed(3)}deg)` },
+        { transform: `translate3d(${target.toFixed(2)}px, 0, 0) rotate(${(target * 0.02).toFixed(3)}deg)` },
       ],
       {
         duration,
@@ -509,10 +583,10 @@ function DragBench({ side, curve, register }: BenchProps) {
   };
 
   return (
-    <div className="mb-card mb-drag-demo">
+    <div className="mb-scene mb-scene--pad">
       <div className="mb-drag-head">
-        <span className="mb-card-eyebrow">Shelf</span>
-        <span className="mb-drag-hint">Drag, flick, release</span>
+        <span className="mb-eyebrow-sm">Shelf</span>
+        <span className="mb-drag-hint">Drag and flick</span>
       </div>
       <div className="mb-shelf">
         <div className="mb-shelf-slots" aria-hidden="true">
@@ -539,9 +613,13 @@ function DragBench({ side, curve, register }: BenchProps) {
             if (!dragging.current) return;
             const now = performance.now();
             const dt = Math.max(1, now - lastMove.current.t);
-            velocity.current = (e.clientX - lastMove.current.x) / dt;
+            const k = scaleRef.current || 1;
+            velocity.current = (e.clientX - lastMove.current.x) / k / dt;
             lastMove.current = { x: e.clientX, t: now };
-            base.current = Math.max(-132, Math.min(132, start.current.base + (e.clientX - start.current.x)));
+            base.current = Math.max(
+              -DRAG_LIMIT,
+              Math.min(DRAG_LIMIT, start.current.base + (e.clientX - start.current.x) / k),
+            );
             paint();
           }}
           onPointerUp={() => {
@@ -559,7 +637,10 @@ function DragBench({ side, curve, register }: BenchProps) {
               e.preventDefault();
               interacted.current = true;
               anim.current?.cancel();
-              base.current = Math.max(-132, Math.min(132, base.current + (e.key === "ArrowLeft" ? -nudge : nudge)));
+              base.current = Math.max(
+                -DRAG_LIMIT,
+                Math.min(DRAG_LIMIT, base.current + (e.key === "ArrowLeft" ? -nudge : nudge)),
+              );
               paint();
             } else if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
@@ -571,7 +652,7 @@ function DragBench({ side, curve, register }: BenchProps) {
         >
           <span className="mb-drag-glow" aria-hidden="true" />
           <span className="mb-drag-title">Night Shift</span>
-          <span className="mb-drag-meta">02:14</span>
+          <span className="mb-drag-meta">3:42</span>
         </div>
       </div>
       <div className="mb-drag-foot">
@@ -584,8 +665,8 @@ function DragBench({ side, curve, register }: BenchProps) {
 
 /* ─────────────────────────────────────────────────────────────── */
 
-export function Bench(props: BenchProps & { id: BenchId }) {
-  switch (props.id) {
+function Single({ id, ...props }: BenchProps & { id: Exclude<BenchId, "moves"> }) {
+  switch (id) {
     case "sheet":
       return <SheetBench {...props} />;
     case "press":
@@ -603,4 +684,40 @@ export function Bench(props: BenchProps & { id: BenchId }) {
     case "drag":
       return <DragBench {...props} />;
   }
+}
+
+/** The default overview: four everyday moves on one clock. */
+const MOVES = [
+  { id: "sheet", label: "Sheet", note: "rises over content" },
+  { id: "toast", label: "Toast", note: "arrives from below" },
+  { id: "toggle", label: "Toggle", note: "settles into place" },
+  { id: "reorder", label: "Reorder", note: "swaps with FLIP" },
+] as const;
+
+export function Bench(props: BenchProps & { id: BenchId }) {
+  const { id, ...rest } = props;
+  if (id === "moves") {
+    return (
+      <div className="mb-moves">
+        {MOVES.map((move) => (
+          <figure className="mb-move" key={move.id}>
+            <div className="mb-move-view">
+              <Scene max={1.2}>
+                <Single id={move.id} {...rest} />
+              </Scene>
+            </div>
+            <figcaption>
+              <strong>{move.label}</strong>
+              <span>{move.note}</span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+    );
+  }
+  return (
+    <Scene max={1.5}>
+      <Single id={id} {...rest} />
+    </Scene>
+  );
 }

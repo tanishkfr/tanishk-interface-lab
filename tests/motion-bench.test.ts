@@ -290,7 +290,9 @@ test("share hash round-trips every mode and clamps hostile input", () => {
   assert.equal(clamped.settings.bezier.x1, 1);
   assert.equal(clamped.settings.bezier.y1, LIMITS.y.min);
   assert.equal(clamped.settings.durationMs, LIMITS.duration.max);
-  assert.equal(clamped.bench, "sheet");
+  assert.equal(clamped.bench, BENCHES[0].id);
+  assert.equal(BENCHES[0].id, "moves", "the overview of real moves is the default bench");
+  assert.equal(decodeShare("#mb=1&m=bezier&b=sheet")?.bench, "sheet");
 });
 
 test("every export is populated, finite and structurally valid", () => {

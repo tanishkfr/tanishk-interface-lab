@@ -171,7 +171,7 @@ export const projects: Project[] = [
     medium: "Tune the feel, ship the code",
     description:
       "Design springs and easings against real interface moves, compare them side by side, and export working code.",
-    color: "#1b1824",
+    color: "#e8e6f6",
     ink: "#f2f2ef",
     status: "Released",
     version: "1.0",
