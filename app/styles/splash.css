@@ -1,23 +1,15 @@
-/* Splash: two inks register on paper, then the wordmark glides into the hero.
-   The paper matches the page, so the dissolve reads as the site arriving. */
+/* Splash: a card in a randomly chosen hero style grows into the hero slot. */
 .splash { position: fixed; inset: 0; z-index: 200; display: grid; grid-template-rows: auto 1fr auto; padding: clamp(20px, 3vw, 40px); color: #23241f; pointer-events: auto; animation: splash-failsafe 0.01s linear 7s forwards; }
 .splash-bg { position: absolute; inset: 0; background: #f1efe5; z-index: -1; }
 html[data-splash="skip"] .splash { display: none; }
 html[data-splash="on"] body { overflow: hidden; }
 /* the hero waits underneath, already settled, until the splash lands on it */
-html[data-splash="on"] .living-wordmark .wm-svg { visibility: hidden; }
+html[data-splash="on"] body > :not(.splash) .living-wordmark .wm-svg { visibility: hidden; }
 .splash-top, .splash-bottom { display: flex; justify-content: space-between; font: 400 11px/1 var(--font-lab-mono), monospace; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0; animation: splash-fade 0.5s ease 0.15s forwards; }
 .splash-bottom { font-size: 12px; }
 .splash-count { font-variant-numeric: tabular-nums; }
 .splash-line { position: absolute; left: 0; bottom: 0; right: 0; height: 3px; background: #23241f; transform-origin: left; transform: scaleX(0); opacity: 0.8; }
-.splash-svg { grid-row: 2; align-self: center; justify-self: center; width: min(92vw, 1180px); height: auto; overflow: visible; }
-.splash-t { font-family: var(--lab-expressive); font-size: 390px; font-weight: 400; transform-box: fill-box; transform-origin: center; }
-.splash-blue .splash-t { fill: #3a5cff; animation: splash-blue 1.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--letter) * 90ms); }
-.splash-pink { transform: translate(11px, 8px); }
-.splash-pink .splash-t { fill: #ff5fa0; animation: splash-pink 1.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--letter) * 90ms + 120ms); }
-.splash-ink { mix-blend-mode: multiply; }
-@keyframes splash-blue { from { transform: translate(-46px, 22px) rotate(-3deg); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes splash-pink { from { transform: translate(52px, -26px) rotate(3deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.splash-card { grid-row: 2; align-self: center; justify-self: center; width: min(86vw, 980px); }
 @keyframes splash-fade { to { opacity: 0.8; } }
 @keyframes splash-failsafe { to { visibility: hidden; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .splash { display: none; } }

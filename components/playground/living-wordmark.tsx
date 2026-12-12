@@ -1,9 +1,9 @@
 "use client";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 
 /* Eleven finishes for the same letterforms. Every one has its own entrance,
    then a quiet, fully legible hold. The font never changes; the material does. */
-const editions = [
+export const editions = [
   "riso",
   "terminal",
   "sticker",
@@ -16,7 +16,16 @@ const editions = [
   "stitch",
   "foil",
 ] as const;
-type Edition = (typeof editions)[number];
+export type Edition = (typeof editions)[number];
+
+/** Which style this page load opens on; chosen by the inline gate script. */
+const noop = () => () => {};
+export const useStartEdition = () =>
+  useSyncExternalStore(
+    noop,
+    () => Number(document.documentElement.dataset.labEd ?? 0) % editions.length,
+    () => 0,
+  );
 
 const WORD = "LAB/".split("");
 const at = (i: number) => 70 + i * 270;
@@ -73,7 +82,7 @@ function plain(cls?: string) {
 
 const flat = () => WORD.map((l, i) => <T key={i} l={l} i={i} />);
 
-function Art({ name }: { name: Edition }) {
+export function Art({ name }: { name: Edition }) {
   switch (name) {
     case "riso":
       return (
@@ -391,7 +400,9 @@ function Art({ name }: { name: Edition }) {
 }
 
 export function HeroPress() {
-  const [edition, setEdition] = useState(0);
+  const start = useStartEdition();
+  const [offset, setOffset] = useState(0);
+  const edition = (start + offset) % editions.length;
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const media = matchMedia("(prefers-reduced-motion: reduce)");
@@ -403,7 +414,7 @@ export function HeroPress() {
       if (visible && !document.hidden && !media.matches && !waiting)
         timer = setInterval(() => {
           if (!media.matches && visible && !document.hidden)
-            setEdition((n) => (n + 1) % editions.length);
+            setOffset((n) => n + 1);
         }, 3400);
     };
     const observer = new IntersectionObserver(([entry]) => {
