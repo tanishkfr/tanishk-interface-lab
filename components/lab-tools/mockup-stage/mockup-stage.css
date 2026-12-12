@@ -1,0 +1,338 @@
+/* Mockup Stage — classes prefixed ms-. The frame and controls come from the lab kit. */
+
+.ms-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background-repeat: repeat;
+}
+.ms-stage[data-bg="transparent"] {
+  background-size: 26px 26px;
+}
+
+.ms-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: grab;
+  touch-action: none;
+  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+.ms-canvas[data-ready="true"] {
+  opacity: 1;
+}
+.ms-canvas:active {
+  cursor: grabbing;
+}
+.ms-canvas:focus-visible {
+  outline: 2px solid #1a1a17;
+  outline-offset: -5px;
+}
+
+.ms-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 95% at 50% 42%, transparent 54%, rgba(28, 26, 20, 0.17) 100%),
+    linear-gradient(180deg, rgba(255, 252, 244, 0.16), transparent 26%);
+}
+
+/* ── stage HUD ─────────────────────────────────────────────── */
+
+.ms-hud {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  color: #23241f;
+}
+
+.ms-hud--top {
+  top: 18px;
+  left: 18px;
+  display: grid;
+  gap: 2px;
+  padding: 10px 14px 11px;
+  border-radius: 13px;
+  background: rgba(248, 247, 241, 0.82);
+  border: 1px solid rgba(26, 26, 23, 0.09);
+  box-shadow:
+    0 12px 28px -18px rgba(15, 14, 11, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(12px) saturate(1.1);
+}
+.ms-kicker {
+  font: 500 8.5px/1.2 var(--lab-font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(26, 26, 23, 0.5);
+}
+.ms-hud--top strong {
+  font: 650 15px/1.15 var(--lab-font-sans);
+  letter-spacing: -0.01em;
+}
+.ms-meta {
+  font: 400 9.5px/1.3 var(--lab-font-mono);
+  color: rgba(26, 26, 23, 0.66);
+  font-variant-numeric: tabular-nums;
+}
+
+.ms-hud--bottom {
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  font: 500 10px/1 var(--lab-font-mono);
+  letter-spacing: 0.03em;
+  color: rgba(26, 26, 23, 0.6);
+  white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.ms-reset {
+  position: absolute;
+  z-index: 2;
+  left: 18px;
+  bottom: 16px;
+  min-height: 44px;
+  padding: 0 15px;
+  border-radius: 11px;
+  border: 1px solid rgba(26, 26, 23, 0.14);
+  background: rgba(248, 247, 241, 0.82);
+  color: #23241f;
+  font: 600 11.5px/1 var(--lab-font-sans);
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  transition:
+    background 0.18s ease,
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ms-reset:hover {
+  background: #fffdf6;
+  transform: translateY(-1px);
+}
+.ms-reset:active {
+  transform: translateY(0);
+}
+.ms-reset:focus-visible {
+  outline: 2px solid #1a1a17;
+  outline-offset: 3px;
+}
+
+/* ── transient stage states ────────────────────────────────── */
+
+.ms-loading {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(248, 247, 241, 0.88);
+  border: 1px solid rgba(26, 26, 23, 0.1);
+  font: 500 11.5px/1 var(--lab-font-mono);
+  color: rgba(26, 26, 23, 0.7);
+  backdrop-filter: blur(10px);
+}
+.ms-loading-mark {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid rgba(26, 26, 23, 0.18);
+  border-top-color: #1a1a17;
+  animation: ms-spin 0.8s linear infinite;
+}
+
+.ms-fallback {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(360px, calc(100% - 40px));
+  padding: 22px 24px;
+  border-radius: 16px;
+  background: #f8f7f1;
+  border: 1px solid rgba(26, 26, 23, 0.1);
+  box-shadow: 0 24px 50px -24px rgba(15, 14, 11, 0.55);
+  color: #23241f;
+}
+.ms-fallback strong {
+  display: block;
+  font: 650 16px/1.3 var(--lab-font-sans);
+  margin-bottom: 8px;
+}
+.ms-fallback p {
+  margin: 0;
+  font: 450 12.5px/1.55 var(--lab-font-sans);
+  color: rgba(26, 26, 23, 0.66);
+}
+.ms-fallback--soft {
+  box-shadow: 0 16px 36px -22px rgba(15, 14, 11, 0.45);
+}
+
+.ms-recording {
+  position: absolute;
+  z-index: 3;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 258px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: rgba(24, 24, 20, 0.9);
+  color: #f4f2e9;
+  font: 500 10.5px/1 var(--lab-font-mono);
+  box-shadow: 0 14px 30px -16px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(8px);
+}
+.ms-recording > span:first-child {
+  white-space: nowrap;
+}
+.ms-record-track {
+  position: relative;
+  flex: 1 1 auto;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.ms-record-track i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: block;
+  border-radius: 999px;
+  background: #e5e94b;
+  transition: width 0.15s linear;
+}
+.ms-record-pct {
+  min-width: 30px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: rgba(244, 242, 233, 0.72);
+}
+
+/* ── panel details ─────────────────────────────────────────── */
+
+.ms-source {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.ms-source-dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #b9bf2c;
+  box-shadow: 0 0 0 3px rgba(185, 191, 44, 0.16);
+}
+.ms-source-dot[data-kind="image"] {
+  background: #5834d7;
+  box-shadow: 0 0 0 3px rgba(88, 52, 215, 0.14);
+}
+.ms-source-dot[data-kind="video"] {
+  background: #ff795b;
+  box-shadow: 0 0 0 3px rgba(255, 121, 91, 0.16);
+}
+.ms-source-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 500 11.5px/1.3 var(--lab-font-sans);
+  color: rgba(26, 26, 23, 0.72);
+}
+.ms-link {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: #5834d7;
+  font: 600 11.5px/1 var(--lab-font-sans);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  transition: color 0.18s ease;
+}
+.ms-link:hover {
+  color: #23241f;
+}
+.ms-link:focus-visible {
+  outline: 2px solid #1a1a17;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.ms-link:disabled {
+  color: rgba(26, 26, 23, 0.34);
+  cursor: default;
+  text-decoration: none;
+}
+
+.ms-note {
+  margin: 0;
+  font: 450 11.5px/1.55 var(--lab-font-sans);
+  color: rgba(26, 26, 23, 0.6);
+}
+
+@keyframes ms-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 1020px) {
+  .ms-stage[data-bg="transparent"] {
+    background-size: 22px 22px;
+  }
+}
+
+@media (max-width: 620px) {
+  .ms-hud--top {
+    display: none;
+  }
+  .ms-hud--bottom {
+    display: none;
+  }
+  .ms-reset {
+    left: 12px;
+    bottom: 12px;
+    min-height: 44px;
+    padding: 0 12px;
+  }
+  .ms-recording {
+    top: 12px;
+    min-width: 0;
+    width: calc(100% - 150px);
+    padding: 9px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-canvas {
+    transition: none;
+  }
+  .ms-loading-mark {
+    animation: none;
+  }
+  .ms-reset {
+    transition: none;
+  }
+  .ms-record-track i {
+    transition: none;
+  }
+}
