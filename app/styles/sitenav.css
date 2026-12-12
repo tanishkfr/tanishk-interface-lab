@@ -19,7 +19,7 @@
 .sn-toggle { display: none; }
 
 /* a plain rule, with a bar that slides under the hovered or current cell */
-.sn-ruler { position: relative; height: 4px; overflow: hidden; }
+.sn-ruler { position: relative; height: 5px; margin-top: -1px; overflow: hidden; pointer-events: none; }
 .sn-mark { position: absolute; left: 0; top: 0; height: 100%; background: var(--lab-ink); transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.2, 1), width 0.35s cubic-bezier(0.2, 0.9, 0.2, 1); }
 
 /* preview drop */

@@ -31,7 +31,7 @@ export function SiteHeader() {
     { href: "/tools", label: "Tools", unit: "pieces", count: tools.length, tint: "#cfe0f5", items: tools },
     {
       href: "/components", label: "Components", unit: "items", count: components.length, tint: "#d3e8df",
-      items: components.slice(0, 8).map((c) => ({ key: c.slug, href: `/experiments/${c.slug}`, name: c.name, note: c.tagline, tag: c.category })),
+      items: components.slice(0, 6).map((c) => ({ key: c.slug, href: `/experiments/${c.slug}`, name: c.name, note: c.tagline, tag: c.category, image: `/previews/components/${c.slug}.jpg` })),
     },
     {
       href: "/skills", label: "Skills", unit: "files", count: skills.length, tint: "#e6ebb4",

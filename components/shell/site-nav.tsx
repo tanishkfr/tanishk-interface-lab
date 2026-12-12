@@ -42,7 +42,9 @@ export function SiteNav({ sections }: { sections: NavSection[] }) {
 
   const measure = useCallback(() => {
     const el = shown === null ? null : cells.current[shown];
-    setMark(el ? { left: el.offsetLeft, width: el.offsetWidth } : null);
+    const base = grid.current?.getBoundingClientRect().left ?? 0;
+    const r = el?.getBoundingClientRect();
+    setMark(r ? { left: r.left - base, width: r.width } : null);
   }, [shown]);
   useEffect(() => {
     measure();

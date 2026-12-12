@@ -7,7 +7,6 @@ import { projects } from "@/lib/playground/projects";
 import { SiteFooter } from "@/components/shell/site-footer";
 import { SITE_URL } from "@/lib/site";
 import { SiteFrame } from "@/components/shell/site-frame";
-import { NewBar } from "@/components/shell/new-bar";
 
 const sans = localFont({
   src: [
@@ -66,7 +65,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SiteFrame
           header={
             <>
-              <NewBar />
               <SiteHeader />
             </>
           }
