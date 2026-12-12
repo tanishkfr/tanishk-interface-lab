@@ -144,7 +144,7 @@ export const projects: Project[] = [
     category: "Experiment",
     medium: "Directing with a scrollbar",
     description:
-      "Stage a product story that plays as you scroll. Arrange scenes, set the camera, and copy the working code.",
+      "Stage a site that tells its story as you scroll. Arrange scenes, set the camera, and copy the working code.",
     color: "#e8e4f7",
     status: "Released",
     version: "1.0",
