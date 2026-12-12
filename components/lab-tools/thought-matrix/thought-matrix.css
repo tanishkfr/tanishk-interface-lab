@@ -220,13 +220,85 @@
   inset: 0;
   display: grid;
   place-items: center;
-  padding: clamp(20px, 5vw, 64px);
-  background:
-    radial-gradient(120% 90% at 50% 0%, #f3eadb 0%, #e9dfcc 70%, #e2d6bf 100%);
+  padding: clamp(16px, 4vw, 56px);
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(180deg, #f6eee0 0%, #ebe0cb 55%, #e0d2b8 100%);
 }
-
+.tm-glow {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: min(120%, 1100px);
+  aspect-ratio: 1.6;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--tm-accent, #e8622a) 34%, transparent), transparent 72%);
+  filter: blur(30px);
+  opacity: 0.8;
+  z-index: -2;
+}
+.tm-dotfield {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(rgba(43, 33, 24, 0.22) 1.1px, transparent 1.6px);
+  background-size: 18px 18px;
+  -webkit-mask-image: radial-gradient(70% 65% at 50% 48%, transparent 30%, #000 100%);
+  mask-image: radial-gradient(70% 65% at 50% 48%, transparent 30%, #000 100%);
+}
+.tm-convo {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+  max-width: 580px;
+  justify-items: center;
+}
+.tm-ghost {
+  display: grid;
+  gap: 9px;
+  width: 100%;
+  max-width: 560px;
+  padding: 0 8px;
+  opacity: 0.55;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000);
+  mask-image: linear-gradient(180deg, transparent, #000);
+}
+.tm-ghost span {
+  height: 10px;
+  border-radius: 99px;
+  background: rgba(43, 33, 24, 0.16);
+}
+.tm-composer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 560px;
+  min-height: 52px;
+  padding: 6px 7px 6px 20px;
+  border-radius: 99px;
+  background: rgba(255, 252, 245, 0.8);
+  border: 1px solid rgba(43, 33, 24, 0.08);
+  box-shadow: 0 12px 30px -14px rgba(43, 33, 24, 0.3);
+  backdrop-filter: blur(10px);
+  font: 500 15px var(--lab-font-sans);
+  color: rgba(43, 33, 24, 0.45);
+}
+.tm-composer i {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--tm-accent, #e8622a);
+  color: #fff;
+}
+.tm-stage .tm-card {
+  max-width: 580px;
+}
 @media (min-width: 900px) {
-  .tm-stage .tm-card {
-    zoom: 1.2;
-  }
+  .tm-convo { zoom: 1.28; }
+}
+@media (min-width: 1500px) {
+  .tm-convo { zoom: 1.5; }
 }

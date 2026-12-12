@@ -53,15 +53,31 @@ export default function Piece() {
       slug="thought-matrix"
       stageTone="light"
       stage={
-        <div className="tm-stage">
-          <ThoughtMatrix
-            key={`${sid}-${run}-${speed}`}
-            scenario={scenario}
-            speed={speed}
-            cell={cell}
-            accent={accent}
-            reduced={reducedOS}
-          />
+        <div className="tm-stage" style={{ ["--tm-accent" as string]: accent }}>
+          <div className="tm-glow" aria-hidden="true" />
+          <div className="tm-dotfield" aria-hidden="true" />
+          <div className="tm-convo">
+            <div className="tm-ghost" aria-hidden="true">
+              <span style={{ width: "62%" }} />
+              <span style={{ width: "44%" }} />
+            </div>
+            <ThoughtMatrix
+              key={`${sid}-${run}-${speed}`}
+              scenario={scenario}
+              speed={speed}
+              cell={cell}
+              accent={accent}
+              reduced={reducedOS}
+            />
+            <div className="tm-composer" aria-hidden="true">
+              <span>Reply…</span>
+              <i>
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                  <path d="M7 12V2M7 2L2.5 6.5M7 2l4.5 4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </i>
+            </div>
+          </div>
         </div>
       }
       panel={

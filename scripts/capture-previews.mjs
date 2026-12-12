@@ -11,7 +11,7 @@ const SLUGS = [
   "particle-portrait", "audio-terrain", "kinetic-type", "scroll-theater", "depth-photo",
   "motion-bench", "gradient-studio", "type-lab", "palette-forge", "mockup-stage", "surface-lab",
 ];
-const WAIT = { "particle-portrait": 9000, ink: 5000, "exploded-view": 4500, "thought-matrix": 6500 };
+const WAIT = { "particle-portrait": 9000, ink: 5000, "exploded-view": 4500, "thought-matrix": 12000 };
 mkdirSync("public/previews", { recursive: true });
 const browser = await chromium.launch({
   args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist",
