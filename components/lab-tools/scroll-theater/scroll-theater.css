@@ -7,32 +7,11 @@
   display: grid;
   padding: clamp(8px, 1.5vw, 20px);
   overflow: hidden;
-  background:
-    radial-gradient(
-      70% 90% at 16% 0%,
-      color-mix(in srgb, var(--st-ambient, #5a36d6) 26%, transparent),
-      transparent 62%
-    ),
-    radial-gradient(
-      60% 80% at 100% 100%,
-      color-mix(in srgb, var(--st-ambient, #5a36d6) 14%, transparent),
-      transparent 60%
-    ),
-    linear-gradient(150deg, #f0edfa 0%, #e2dbf4 58%, #ddd4f1 100%);
+  /* A flat mat in the active scene's accent; no glows, no grid. */
+  background: color-mix(in srgb, var(--st-ambient, #c4501b) 9%, #e7e3ef);
+  transition: background-color 0.5s ease;
   font-family: var(--lab-font-sans);
   color: #1a1a17;
-}
-.stx-stage::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image:
-    linear-gradient(rgba(35, 24, 70, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(35, 24, 70, 0.045) 1px, transparent 1px);
-  background-size: 56px 56px;
-  -webkit-mask-image: radial-gradient(70% 80% at 50% 40%, #000, transparent 85%);
-  mask-image: radial-gradient(70% 80% at 50% 40%, #000, transparent 85%);
 }
 .stx-frame {
   position: relative;
@@ -45,10 +24,7 @@
   border: 1px solid rgba(28, 20, 54, 0.16);
   background: var(--st-bg);
   color: var(--st-ink);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.7) inset,
-    0 40px 80px -40px rgba(30, 18, 64, 0.55),
-    0 6px 16px -8px rgba(30, 18, 64, 0.24);
+  box-shadow: 0 24px 48px -32px rgba(30, 18, 40, 0.5);
 }
 .stx-chrome {
   position: relative;
@@ -197,6 +173,7 @@
   background: var(--st-bg);
 }
 .stx-story {
+  --st-rail: 30px;
   position: absolute;
   inset: 0;
 }

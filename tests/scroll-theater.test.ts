@@ -9,8 +9,10 @@ import {
   safeColor,
   sceneName,
   sceneText,
+  splitCard,
   splitParts,
   themeVars,
+  WORLDS,
   type StoryScene,
 } from "../components/lab-tools/scroll-theater/model.ts";
 import {
@@ -43,7 +45,7 @@ const close = (actual: number, expected: number, epsilon = 1e-6) =>
   );
 
 test("every preset is a complete six-scene story on one accent", () => {
-  assert.deepEqual(PRESET_ORDER, ["saas", "hardware", "portfolio"]);
+  assert.deepEqual(PRESET_ORDER, ["roaster", "studio", "foundry"]);
   for (const id of PRESET_ORDER) {
     const preset = PRESETS[id];
     assert.equal(preset.id, id);
@@ -169,16 +171,16 @@ test("scene text helpers keep the UI honest", () => {
   assert.equal(clampDuration(Number.NaN), 1.3);
   assert.equal(safeColor("#ABCDEF"), "#abcdef");
   assert.equal(safeColor("red"), "#5a36d6");
-  assert.equal(backgroundWord("Momentum, kept in view."), "MOMENTUM");
+  assert.equal(backgroundWord("Small batches get our full attention."), "ATTENTION");
   assert.ok(backgroundWord("Extraordinarily long headline").length <= 12);
   const scene: StoryScene = {
-    ...PRESETS.saas.scenes[0],
+    ...PRESETS.roaster.scenes[0],
     title: "",
     body: "",
   };
   assert.equal(sceneText(scene).title, "A new opening.");
   assert.ok(sceneName(scene).length > 0);
-  assert.equal(Object.keys(themeVars(PRESETS.saas.theme)).length, 7);
+  assert.equal(Object.keys(themeVars(PRESETS.roaster.theme)).length, 7);
 });
 
 test("every preset renders all scenes, escaped, as balanced HTML", () => {
@@ -205,18 +207,28 @@ test("every preset renders all scenes, escaped, as balanced HTML", () => {
         );
       }
       for (const part of splitParts(scene.body)) {
-        assert.ok(html.includes(escapeHtml(part)), `${id} missing ${part}`);
+        if (scene.kind === "gallery") {
+          const card = splitCard(part);
+          assert.ok(html.includes(escapeHtml(card.title)), `${id} missing ${card.title}`);
+          if (card.note) {
+            assert.ok(html.includes(escapeHtml(card.note)), `${id} missing ${card.note}`);
+          }
+        } else {
+          assert.ok(html.includes(escapeHtml(part)), `${id} missing ${part}`);
+        }
       }
     }
-    if (id === "saas") {
-      assert.ok(html.includes('data-count="3.2"'));
-      assert.ok(html.includes('data-suffix="×"'));
+    if (id === "roaster") {
+      assert.ok(html.includes('data-count="84"'));
+    }
+    if (id === "foundry") {
+      assert.ok(html.includes('data-count="1240"'));
     }
   }
 });
 
 test("generated HTML survives hostile scene copy", () => {
-  const input = presetInput("portfolio");
+  const input = presetInput("studio");
   const hostile: StoryScene = {
     ...input.scenes[0],
     id: "hostile",
@@ -268,12 +280,12 @@ test("the React export is a self-contained typed component", () => {
 });
 
 test("renderTrack marks every scene for the runtime", () => {
-  const track = renderTrack(PRESETS.hardware.scenes, "hardware");
+  const track = renderTrack(PRESETS.studio.scenes, "studio");
   assert.equal((track.match(/data-dur="/g) ?? []).length, 6);
   assert.equal((track.match(/data-ease="/g) ?? []).length, 6);
   assert.equal((track.match(/<section /g) ?? []).length, 6);
-  assert.ok(track.includes("--st-accent:#ff795b"));
-  assert.ok(track.includes('data-count="0.4"'));
+  assert.ok(track.includes("--st-accent:#2c6b58"));
+  assert.ok(track.includes('data-count="14"'));
   assert.ok(track.includes("st-gallery-track"));
   assert.ok(track.includes("--st-count:3"));
   assert.ok(track.includes("st-pin-stack"));
@@ -290,7 +302,7 @@ test("the HTML sanity check catches broken documents", () => {
 });
 
 test("an empty story still generates a complete document", () => {
-  const input = presetInput("saas");
+  const input = presetInput("roaster");
   const html = generateHtmlStory({ ...input, scenes: [] });
   assert.deepEqual(sanityCheckHtml(html), []);
   assert.ok(html.includes("A scroll-driven product story."));

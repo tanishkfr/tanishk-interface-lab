@@ -12,11 +12,20 @@ import {
   safeColor,
   sceneKicker,
   sceneText,
+  splitCard,
   splitParts,
   SCENE_KINDS,
+  WORLDS,
   type StoryScene,
   type WorldId,
 } from "./model.ts";
+import {
+  featureArt,
+  galleryArt,
+  heroArt,
+  parallaxMid,
+  parallaxNote,
+} from "./art.ts";
 
 export type MarkupMode = "html" | "jsx";
 
@@ -57,197 +66,28 @@ function style(mode: MarkupMode, vars: Record<string, StyleValue>): string {
     .join(", ")} } as CSSProperties}`;
 }
 
-function bars(values: number[], mode: MarkupMode): string {
-  return values
-    .map(
-      (value) =>
-        `<span ${style(mode, { "--h": `${value}%` } as Record<string, string>)}></span>`,
-    )
+function sceneAttrs(scene: StoryScene, kind: string, mode: MarkupMode): string {
+  return `class="st-scene st-scene--${kind}" data-kind="${kind}" data-dur="${scene.duration.toFixed(1)}" data-ease="${scene.easing}" ${style(mode, { "--st-dur": scene.duration, "--st-accent": safeColor(scene.accent) })}`;
+}
+
+/** The site's own header, repeated inside every scene so each wipe carries it. */
+function masthead(world: WorldId, mode: MarkupMode): string {
+  const info = WORLDS[world];
+  const nav = info.nav
+    .map((item) => `<span>${txt(mode, item)}</span>`)
     .join("");
+  return `<header class="st-masthead" aria-hidden="true">
+      <span class="st-brand">${txt(mode, info.brand)}<small>${txt(mode, info.sub)}</small></span>
+      <span class="st-nav">${nav}<span class="st-nav-action">${txt(mode, info.action)}</span></span>
+    </header>`;
 }
 
-function heroArt(world: WorldId, mode: MarkupMode): string {
-  if (world === "hardware") {
-    return `<div class="st-art st-art--hero st-art--hardware" aria-hidden="true">
-  <span class="st-glow"></span>
-  <span class="st-lamp">
-    <span class="st-lamp-beam"></span>
-    <span class="st-lamp-stem"></span>
-    <span class="st-lamp-arm"></span>
-    <span class="st-lamp-joint"></span>
-    <span class="st-lamp-shade"></span>
-    <span class="st-lamp-base"></span>
-  </span>
-  <span class="st-spec st-spec--a">Arc One</span>
-  <span class="st-spec st-spec--b">Anodised aluminium</span>
-</div>`;
-  }
-
-  if (world === "portfolio") {
-    return `<div class="st-art st-art--hero st-art--portfolio" aria-hidden="true">
-  <span class="st-glow"></span>
-  <span class="st-asterisk"></span>
-  <div class="st-sheet st-sheet--a">
-    <span class="st-sheet-no">Field notes / 01</span>
-    <p class="st-sheet-title">Make it<br />mean something.</p>
-    <div class="st-sheet-lines"><span></span><span></span><span></span></div>
-  </div>
-  <div class="st-sheet st-sheet--b">
-    <span class="st-sheet-no">Palette</span>
-    <span class="st-sheet-swatch"></span>
-    <div class="st-sheet-lines"><span></span><span></span></div>
-  </div>
-</div>`;
-  }
-
-  return `<div class="st-art st-art--hero st-art--saas" aria-hidden="true">
-  <span class="st-glow"></span>
-  <span class="st-orbit"></span>
-  <span class="st-orbit st-orbit--2"></span>
-  <div class="st-window st-window--a">
-    <span class="st-win-top"><span></span><span></span><span></span></span>
-    <span class="st-win-row"><i class="st-win-dot"></i><i class="st-win-line"></i></span>
-    <span class="st-win-row"><i class="st-win-line short"></i><i class="st-win-line accent"></i></span>
-    <span class="st-win-bars">${bars([34, 62, 46, 84, 58], mode)}</span>
-  </div>
-  <div class="st-window st-window--b">
-    <span class="st-win-top"><span></span><span></span></span>
-    <span class="st-win-row"><i class="st-win-line"></i></span>
-    <span class="st-win-row"><i class="st-win-line short"></i></span>
-    <span class="st-win-bars">${bars([44, 72, 52, 88], mode)}</span>
-  </div>
-  <span class="st-chip"><i></i>Live plan</span>
-</div>`;
-}
-
-function featureArt(world: WorldId, phase: number, mode: MarkupMode): string {
-  if (world === "hardware") {
-    return `<div class="st-lamp-feature">
-  <span class="st-lamp-beam"></span>
-  <span class="st-lamp-stem"></span>
-  <span class="st-lamp-arm"></span>
-  <span class="st-lamp-joint"></span>
-  <span class="st-lamp-shade"></span>
-  <span class="st-lamp-focus"></span>
-  <span class="st-lamp-base"></span>
-</div>`;
-  }
-
-  if (world === "portfolio") {
-    const title =
-      phase === 0 ? "One thing,<br />said plainly." : phase === 1 ? "Remove<br />the rest." : "What<br />remains.";
-    const body =
-      phase === 0
-        ? `<span class="st-spread-block"></span>`
-        : phase === 1
-          ? `<span class="st-spread-bars">${bars([58, 32, 86, 44, 70, 24], mode)}</span>`
-          : `<span class="st-spread-grid"><span></span><span></span><span></span><span></span></span>`;
-    return `<div class="st-spread">
-  <span class="st-spread-no">Field notes / ${String(phase + 1).padStart(2, "0")}</span>
-  <span class="st-spread-title">${title}</span>
-  ${body}
-  <span class="st-spread-rule"></span>
-  <span class="st-spread-foot"><span>Atlas</span><span>2026</span></span>
-</div>`;
-  }
-
-  if (phase === 1) {
-    return `<div class="st-app st-app--review">
-  <div class="st-app-side"><i></i><i></i><i></i><i></i></div>
-  <div class="st-app-main">
-    <div class="st-app-head"><b>Review</b><span>3 notes</span></div>
-    <div class="st-app-row"><i></i><span></span><em></em></div>
-    <div class="st-app-row done"><i></i><span></span><em></em></div>
-    <div class="st-app-row"><i></i><span></span><em></em></div>
-    <div class="st-app-row"><i></i><span></span><em></em></div>
-    <div class="st-app-row done"><i></i><span></span><em></em></div>
-    <div class="st-app-note"><b></b>“The second line lands better.”</div>
-  </div>
-</div>`;
-  }
-
-  if (phase === 2) {
-    return `<div class="st-app st-app--ship">
-  <div class="st-app-side"><i></i><i></i><i></i><i></i></div>
-  <div class="st-app-main">
-    <span class="st-ship-mark"></span>
-    <p class="st-ship-title">Shipped to everyone</p>
-    <p class="st-ship-sub">Release 4.2 / Tuesday</p>
-    <span class="st-ship-bars"><span></span><span></span><span></span><span></span></span>
-  </div>
-</div>`;
-  }
-
-  return `<div class="st-app st-app--plan">
-  <div class="st-app-side"><i></i><i></i><i></i><i></i></div>
-  <div class="st-app-main">
-    <div class="st-app-head"><b>Plan</b><span>Week 32</span></div>
-    <div class="st-app-cols">
-      <div class="st-app-col"><span></span><span></span><span></span><span></span></div>
-      <div class="st-app-col"><span></span><span></span><span></span></div>
-      <div class="st-app-col"><span></span><span></span></div>
-    </div>
-    <div class="st-app-row"><i></i><span></span><em></em></div>
-    <div class="st-app-row done"><i></i><span></span><em></em></div>
-    <div class="st-app-note"><b></b>One plan, no side threads.</div>
-  </div>
-</div>`;
-}
-
-function galleryArt(
-  world: WorldId,
+function counterMarkup(
+  scene: StoryScene,
   index: number,
-  label: string,
+  world: WorldId,
   mode: MarkupMode,
 ): string {
-  if (world === "hardware") {
-    return `<span class="st-card-lamp" aria-hidden="true">
-  <span class="st-lamp-beam"></span>
-  <span class="st-lamp-stem"></span>
-  <span class="st-lamp-arm"></span>
-  <span class="st-lamp-joint"></span>
-  <span class="st-lamp-shade"></span>
-  <span class="st-lamp-base"></span>
-</span>`;
-  }
-
-  if (world === "portfolio") {
-    const initial = (label.trim().charAt(0) || "A").toUpperCase();
-    return `<span class="st-card-poster" aria-hidden="true">
-  <span class="st-sheet-no">Case study / ${String(index + 1).padStart(2, "0")}</span>
-  <b>${txt(mode, initial)}</b>
-  <i></i><i></i>
-</span>`;
-  }
-
-  if (index === 0) {
-    return `<span class="st-card-window st-card-window--rows" aria-hidden="true">
-  <span class="st-card-window-head"><i></i><i></i><i></i></span>
-  <span class="st-card-row"><i class="st-card-avatar"></i><span class="st-card-stack"><b></b><b class="short"></b></span><em>2m</em></span>
-  <span class="st-card-row is-active"><i class="st-card-avatar"></i><span class="st-card-stack"><b></b><b class="short"></b></span><em>9m</em></span>
-  <span class="st-card-row"><i class="st-card-avatar"></i><span class="st-card-stack"><b></b><b class="short"></b></span><em>1h</em></span>
-</span>`;
-  }
-
-  if (index === 1) {
-    return `<span class="st-card-window st-card-window--timeline" aria-hidden="true">
-  <span class="st-card-window-head"><i></i><i></i><i></i></span>
-  <span class="st-card-timeline">
-    <span class="st-card-node"><i></i><b></b><em>09:00</em></span>
-    <span class="st-card-node is-active"><i></i><b></b><em>11:30</em></span>
-    <span class="st-card-node"><i></i><b></b><em>14:00</em></span>
-  </span>
-</span>`;
-  }
-
-  return `<span class="st-card-window st-card-window--chart" aria-hidden="true">
-  <span class="st-card-window-head"><i></i><i></i><i></i></span>
-  <span class="st-card-stat"><b>84%</b><span>Weekly focus</span></span>
-  <span class="st-card-window-chart">${bars([38, 66, 48, 88, 58, 74, 52], mode)}</span>
-</span>`;
-}
-
-function counterMarkup(scene: StoryScene, index: number, mode: MarkupMode): string {
   const { title, body } = sceneText(scene);
   const stat = parseStat(title);
   const attrs = stat
@@ -257,17 +97,19 @@ function counterMarkup(scene: StoryScene, index: number, mode: MarkupMode): stri
         stat.prefix,
       )} ${attr(mode, "data-suffix", stat.suffix)}`
     : "";
-  return `<section class="st-scene st-scene--counter" data-kind="counter" data-dur="${scene.duration.toFixed(1)}" data-ease="${scene.easing}" ${style(mode, { "--st-dur": scene.duration, "--st-accent": safeColor(scene.accent) })}>
+  return `<section ${sceneAttrs(scene, "counter", mode)}>
   <div class="st-pin">
     <div class="st-bg" aria-hidden="true"></div>
+    ${masthead(world, mode)}
     <div class="st-content st-counter">
       <p class="st-kicker">${txt(mode, sceneKicker(index, "counter"))}</p>
-      <span class="st-counter-ring" aria-hidden="true"><span class="st-counter-ticks"></span></span>
       <h2 class="st-count" ${attr(mode, "aria-label", title)}>
         <span class="st-count-value" aria-hidden="true" ${attrs}>${txt(mode, title)}</span>
       </h2>
-      <p class="st-deck">${txt(mode, body)}</p>
-      <div class="st-counter-foot" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="st-counter-foot">
+        <span class="st-counter-rule" aria-hidden="true"></span>
+        <p class="st-deck">${txt(mode, body)}</p>
+      </div>
     </div>
   </div>
 </section>`;
@@ -281,19 +123,25 @@ function heroMarkup(
   mode: MarkupMode,
 ): string {
   const { title, body } = sceneText(scene);
-  return `<section class="st-scene st-scene--hero" data-kind="hero" data-dur="${scene.duration.toFixed(1)}" data-ease="${scene.easing}" ${style(mode, { "--st-dur": scene.duration, "--st-accent": safeColor(scene.accent) })}>
+  const facts = WORLDS[world].facts
+    .map((fact) => `<span>${txt(mode, fact)}</span>`)
+    .join("");
+  void count;
+  return `<section ${sceneAttrs(scene, "hero", mode)}>
   <div class="st-pin">
     <div class="st-bg" aria-hidden="true"></div>
+    ${masthead(world, mode)}
     ${heroArt(world, mode)}
     <div class="st-content st-hero">
       <div class="st-hero-copy">
         <p class="st-kicker">${txt(mode, sceneKicker(index, "hero"))}</p>
-        <h1 class="st-h1">${txt(mode, title)}</h1>
-        <p class="st-deck">${txt(mode, body)}</p>
-        <div class="st-meta"><span>A scroll story</span><span>${count} scenes</span></div>
+        <div class="st-hero-main">
+          <h1 class="st-h1">${txt(mode, title)}</h1>
+          <p class="st-deck">${txt(mode, body)}</p>
+          <p class="st-meta">${facts}</p>
+        </div>
       </div>
     </div>
-    <div class="st-cue" aria-hidden="true"><span></span>Scroll</div>
   </div>
 </section>`;
 }
@@ -338,9 +186,10 @@ function featureMarkup(
       )}>${featureArt(world, i, mode)}</div>`,
     )
     .join("");
-  return `<section class="st-scene st-scene--feature" data-kind="feature" data-dur="${scene.duration.toFixed(1)}" data-ease="${scene.easing}" ${style(mode, { "--st-dur": scene.duration, "--st-accent": safeColor(scene.accent) })}>
+  return `<section ${sceneAttrs(scene, "feature", mode)}>
   <div class="st-pin">
     <div class="st-bg" aria-hidden="true"></div>
+    ${masthead(world, mode)}
     <div class="st-content st-feature">
       <div class="st-feature-copy">
         <p class="st-kicker">${txt(mode, sceneKicker(index, "feature"))}</p>
@@ -363,28 +212,32 @@ function galleryMarkup(
   const labels = splitParts(body).length ? splitParts(body) : [title];
   const count = Math.max(1, labels.length);
   const cards = labels
-    .map(
-      (label, i) => `<article class="st-gallery-card st-gallery-card--${i}" ${style(mode, { "--i": i })}>
+    .map((label, i) => {
+      const card = splitCard(label);
+      return `<article class="st-gallery-card" ${style(mode, { "--i": i })}>
         <div class="st-gallery-art">
-          ${galleryArt(world, i, label, mode)}
+          ${galleryArt(world, i, card.title, mode)}
           <span class="st-gallery-num">${String(i + 1).padStart(2, "0")}</span>
         </div>
         <div class="st-gallery-meta">
-          <h3>${txt(mode, label)}</h3>
-          <span>No. ${String(i + 1).padStart(2, "0")}</span>
+          <h3>${txt(mode, card.title)}</h3>
+          <span>${txt(mode, card.note || `No. ${String(i + 1).padStart(2, "0")}`)}</span>
         </div>
-      </article>`,
-    )
+      </article>`;
+    })
     .join("");
-  return `<section class="st-scene st-scene--gallery" data-kind="gallery" data-dur="${scene.duration.toFixed(1)}" data-ease="${scene.easing}" ${style(mode, { "--st-dur": scene.duration, "--st-accent": safeColor(scene.accent) })}>
+  const noun = `${count} ${WORLDS[world].noun}`;
+  return `<section ${sceneAttrs(scene, "gallery", mode)}>
   <div class="st-pin">
     <div class="st-bg" aria-hidden="true"></div>
+    ${masthead(world, mode)}
     <div class="st-content st-gallery">
       <div class="st-gallery-head">
         <div>
           <p class="st-kicker">${txt(mode, sceneKicker(index, "gallery"))}</p>
           <h2 class="st-h2">${txt(mode, title)}</h2>
         </div>
+        <p class="st-gallery-count" aria-hidden="true">${txt(mode, noun)}</p>
       </div>
       <div class="st-gallery-viewport">
         <div class="st-gallery-track" ${style(mode, {
@@ -400,25 +253,20 @@ function galleryMarkup(
 function parallaxMarkup(
   scene: StoryScene,
   index: number,
+  world: WorldId,
   mode: MarkupMode,
 ): string {
   const { title, body } = sceneText(scene);
   const word = backgroundWord(title);
-  return `<section class="st-scene st-scene--parallax" data-kind="parallax" data-dur="${scene.duration.toFixed(1)}" data-ease="${scene.easing}" ${style(mode, { "--st-dur": scene.duration, "--st-accent": safeColor(scene.accent) })}>
+  return `<section ${sceneAttrs(scene, "parallax", mode)}>
   <div class="st-pin">
     <div class="st-bg" aria-hidden="true"></div>
+    ${masthead(world, mode)}
     <div class="st-content st-parallax">
       <div class="st-parallax-layers" aria-hidden="true">
         <div class="st-layer st-layer--far"><span class="st-layer-word">${txt(mode, word)}</span></div>
-        <div class="st-layer st-layer--mid"><span class="st-ring"></span><span class="st-ring st-ring--small"></span></div>
-        <div class="st-layer st-layer--near">
-          <div class="st-note">
-            <span class="st-note-top"><span>Context / 03</span><i></i></span>
-            <span class="st-note-line"></span>
-            <span class="st-note-line short"></span>
-            <span class="st-note-chart">${bars([34, 58, 42, 78, 52, 88, 64], mode)}</span>
-          </div>
-        </div>
+        <div class="st-layer st-layer--mid">${parallaxMid(world)}</div>
+        <div class="st-layer st-layer--near">${parallaxNote(world, mode)}</div>
       </div>
       <div class="st-parallax-copy">
         <p class="st-kicker">${txt(mode, sceneKicker(index, "parallax"))}</p>
@@ -433,6 +281,7 @@ function parallaxMarkup(
 function quoteMarkup(
   scene: StoryScene,
   index: number,
+  world: WorldId,
   mode: MarkupMode,
 ): string {
   const { title, body } = sceneText(scene);
@@ -447,9 +296,10 @@ function quoteMarkup(
     )
     .join(separator);
   const attribution = body.replace(/^[—–-]\s*/, "");
-  return `<section class="st-scene st-scene--quote" data-kind="quote" data-dur="${scene.duration.toFixed(1)}" data-ease="${scene.easing}" ${style(mode, { "--st-dur": scene.duration, "--st-accent": safeColor(scene.accent) })}>
+  return `<section ${sceneAttrs(scene, "quote", mode)}>
   <div class="st-pin">
     <div class="st-bg" aria-hidden="true"></div>
+    ${masthead(world, mode)}
     <div class="st-content st-quote">
       <p class="st-kicker">${txt(mode, sceneKicker(index, "quote"))}</p>
       <span class="st-quote-mark" aria-hidden="true">“</span>
@@ -477,11 +327,11 @@ export function renderScene(
     case "gallery":
       return galleryMarkup(scene, index, world, mode);
     case "counter":
-      return counterMarkup(scene, index, mode);
+      return counterMarkup(scene, index, world, mode);
     case "parallax":
-      return parallaxMarkup(scene, index, mode);
+      return parallaxMarkup(scene, index, world, mode);
     case "quote":
-      return quoteMarkup(scene, index, mode);
+      return quoteMarkup(scene, index, world, mode);
     default: {
       const unknown = SCENE_KINDS.hero;
       return `<section class="st-scene" data-kind="hero"><div class="st-pin"><div class="st-content st-hero"><h1 class="st-h1">${txt(

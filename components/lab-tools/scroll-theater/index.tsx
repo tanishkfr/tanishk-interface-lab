@@ -49,11 +49,11 @@ function pad(index: number): string {
 }
 
 export default function ScrollTheater() {
-  const [presetId, setPresetId] = useState<WorldId>("saas");
+  const [presetId, setPresetId] = useState<WorldId>("roaster");
   const [scenes, setScenes] = useState<StoryScene[]>(() =>
-    cloneScenes(PRESETS.saas.scenes),
+    cloneScenes(PRESETS.roaster.scenes),
   );
-  const [selectedId, setSelectedId] = useState("saas-hero");
+  const [selectedId, setSelectedId] = useState("roaster-hero");
   const [addKind, setAddKind] = useState<SceneKind>("feature");
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);

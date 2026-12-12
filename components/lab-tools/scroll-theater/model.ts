@@ -16,7 +16,7 @@ export type SceneKind =
 
 export type EasingId = "smooth" | "snappy" | "gentle" | "linear";
 
-export type WorldId = "saas" | "hardware" | "portfolio";
+export type WorldId = "roaster" | "studio" | "foundry";
 
 export type StoryScene = {
   id: string;
@@ -64,15 +64,15 @@ export const SCENE_KINDS: Record<SceneKind, SceneKindInfo> = {
   hero: {
     label: "Hero",
     kicker: "Opening",
-    hint: "A headline and a deck. The first thing anyone sees.",
+    hint: "A headline and a short deck. The first thing anyone sees.",
     defaultDuration: 1.3,
     defaultTitle: "A new opening.",
     defaultBody:
-      "Say what the product is in one sentence, then let the scroll do the rest.",
+      "Say what you make in one plain sentence, then let the scroll do the rest.",
   },
   feature: {
     label: "Pinned feature",
-    kicker: "The product",
+    kicker: "Process",
     hint: "Captions separated by | become up to four beats.",
     defaultDuration: 1.6,
     defaultTitle: "One idea, three beats.",
@@ -80,15 +80,15 @@ export const SCENE_KINDS: Record<SceneKind, SceneKindInfo> = {
   },
   gallery: {
     label: "Horizontal gallery",
-    kicker: "The range",
-    hint: "Cards separated by | become the horizontal set.",
+    kicker: "Range",
+    hint: "Cards separated by | become the horizontal set. Add a note after a middle dot: Gedeb · Ethiopia.",
     defaultDuration: 1.8,
     defaultTitle: "Three things worth showing.",
     defaultBody: "One|Two|Three",
   },
   counter: {
     label: "Counter stat",
-    kicker: "The proof",
+    kicker: "In numbers",
     hint: "Start the title with a number: 3.2×, 0.4s, 27.",
     defaultDuration: 1.3,
     defaultTitle: "10×",
@@ -96,12 +96,12 @@ export const SCENE_KINDS: Record<SceneKind, SceneKindInfo> = {
   },
   parallax: {
     label: "Parallax layers",
-    kicker: "The detail",
-    hint: "Three layers move at different rates behind one idea.",
+    kicker: "Detail",
+    hint: "A giant word, a drawing and a small card move at different rates.",
     defaultDuration: 1.5,
     defaultTitle: "Depth without noise.",
     defaultBody:
-      "Three layers move at different speeds and hold the same idea in place.",
+      "Three layers drift at different speeds and hold one idea in place.",
   },
   quote: {
     label: "Quote reveal",
@@ -246,235 +246,284 @@ export function themeVars(theme: StoryTheme): Record<string, string> {
   };
 }
 
-const SaaS_SCENES: StoryScene[] = [
+/**
+ * What each sample site calls itself. The masthead, the hero facts and the
+ * gallery count read from here, so the three worlds feel like three real
+ * businesses rather than one template with a different accent.
+ */
+export type WorldInfo = {
+  brand: string;
+  sub: string;
+  nav: string[];
+  action: string;
+  facts: string[];
+  noun: string;
+};
+
+export const WORLDS: Record<WorldId, WorldInfo> = {
+  roaster: {
+    brand: "Calder Street",
+    sub: "Roasters",
+    nav: ["Coffee", "Subscriptions", "Wholesale", "Journal"],
+    action: "Basket (0)",
+    facts: ["Leith, Edinburgh", "Roasted Tuesdays"],
+    noun: "coffees",
+  },
+  studio: {
+    brand: "Weir & Anselm",
+    sub: "Architects",
+    nav: ["Work", "Studio", "Journal", "Contact"],
+    action: "Commission",
+    facts: ["Bristol, UK", "Established 2014"],
+    noun: "houses",
+  },
+  foundry: {
+    brand: "Saltmarsh",
+    sub: "Type",
+    nav: ["Typefaces", "Trial fonts", "Licensing", "Journal"],
+    action: "Cart (0)",
+    facts: ["Edinburgh", "Independent since 2017"],
+    noun: "families",
+  },
+};
+
+const ROASTER_ACCENT = "#c4501b";
+const STUDIO_ACCENT = "#2c6b58";
+const FOUNDRY_ACCENT = "#dcaa3a";
+
+const Roaster_SCENES: StoryScene[] = [
   {
-    id: "saas-hero",
+    id: "roaster-hero",
     kind: "hero",
-    title: "Work, finally in focus.",
-    body: "Lumen brings the brief, the build and the launch into one calm surface. Scroll to see how it moves.",
-    accent: "#5a36d6",
+    title: "Roasted on Tuesday. Posted by Thursday.",
+    body: "Calder Street is two people and a twelve-kilo drum in a former bakery in Leith. We roast only what we can post within the week.",
+    accent: ROASTER_ACCENT,
     duration: 1.3,
     easing: "smooth",
   },
   {
-    id: "saas-feature",
+    id: "roaster-feature",
     kind: "feature",
-    title: "One surface, every team.",
-    body: "Briefs land in the plan.|Reviews happen in place.|Shipping writes itself.",
-    accent: "#5a36d6",
+    title: "How a Tuesday roast reaches you.",
+    body: "Monday. Green coffee comes off the pallet and is sorted by hand.|Tuesday. Roasted in twelve-kilo batches and dropped at 211 degrees.|Thursday. Rested for two days, bagged and posted first class.",
+    accent: ROASTER_ACCENT,
     duration: 1.7,
     easing: "smooth",
   },
   {
-    id: "saas-gallery",
+    id: "roaster-gallery",
     kind: "gallery",
-    title: "A quieter kind of busy.",
-    body: "Inbox|Timeline|Insights",
-    accent: "#5a36d6",
+    title: "On the shelf this month.",
+    body: "Gedeb · Ethiopia, washed|La Palma · Colombia, natural|House No. 4 · Brazil and Guatemala",
+    accent: ROASTER_ACCENT,
     duration: 1.8,
     easing: "smooth",
   },
   {
-    id: "saas-counter",
+    id: "roaster-counter",
     kind: "counter",
-    title: "3.2×",
-    body: "Faster from first brief to shipped release, measured across 80 product teams.",
-    accent: "#5a36d6",
+    title: "84",
+    body: "Points on the cupping table: the lowest score we will buy. Anything under that goes back to the importer.",
+    accent: ROASTER_ACCENT,
     duration: 1.3,
     easing: "smooth",
   },
   {
-    id: "saas-parallax",
+    id: "roaster-parallax",
     kind: "parallax",
-    title: "Momentum, kept in view.",
-    body: "Three layers of context follow the work: what is planned, what is moving and what is done.",
-    accent: "#5a36d6",
+    title: "Small batches get our full attention.",
+    body: "Twelve kilos at a time, cooled on the tray and tasted every batch. If it is flat on the cupping table, it does not go in a bag.",
+    accent: ROASTER_ACCENT,
     duration: 1.5,
     easing: "smooth",
   },
   {
-    id: "saas-quote",
+    id: "roaster-quote",
     kind: "quote",
-    title:
-      "It feels less like software and more like a room we all work in.",
-    body: "Mara Chen, Head of Product at Northwind",
-    accent: "#5a36d6",
+    title: "The only bag on my shelf I have never had to apologise for.",
+    body: "Ines Marlowe, owner of Pantry Café",
+    accent: ROASTER_ACCENT,
     duration: 1.4,
     easing: "smooth",
   },
 ];
 
-const Hardware_SCENES: StoryScene[] = [
+const Studio_SCENES: StoryScene[] = [
   {
-    id: "hardware-hero",
+    id: "studio-hero",
     kind: "hero",
-    title: "A single line of light.",
-    body: "Arc One is a desk lamp with one moving part and no visible switch. Scroll to fold it open.",
-    accent: "#ff795b",
+    title: "Small buildings, drawn to the last junction.",
+    body: "Weir & Anselm is a six-person architecture studio in Bristol. We design houses, studios and the odd chapel, and we draw every detail ourselves.",
+    accent: STUDIO_ACCENT,
     duration: 1.3,
     easing: "smooth",
   },
   {
-    id: "hardware-feature",
+    id: "studio-feature",
     kind: "feature",
-    title: "Built around one gesture.",
-    body: "Lift to wake.|Turn to focus.|Set it down to rest.",
-    accent: "#ff795b",
+    title: "How a house gets drawn.",
+    body: "We visit the site and talk about how you actually live.|We model at 1:50 and redraw until the plan stops arguing with itself.|We issue drawings a builder can price, then visit site every fortnight.",
+    accent: STUDIO_ACCENT,
     duration: 1.7,
     easing: "smooth",
   },
   {
-    id: "hardware-gallery",
+    id: "studio-gallery",
     kind: "gallery",
-    title: "Three finishes. One silhouette.",
-    body: "Graphite|Chalk|Ember",
-    accent: "#ff795b",
+    title: "Three recent houses.",
+    body: "Longbarn House · Somerset, 2024|Quarry Rooms · Bath, 2023|Chapel Studio · Stroud, 2022",
+    accent: STUDIO_ACCENT,
     duration: 1.8,
     easing: "smooth",
   },
   {
-    id: "hardware-counter",
+    id: "studio-counter",
     kind: "counter",
-    title: "0.4s",
-    body: "From resting to full brightness. No warm-up, no flicker, no menus.",
-    accent: "#ff795b",
+    title: "14",
+    body: "Buildings completed since 2014. Eleven are still lived in by the people who first commissioned them.",
+    accent: STUDIO_ACCENT,
     duration: 1.3,
     easing: "smooth",
   },
   {
-    id: "hardware-parallax",
+    id: "studio-parallax",
     kind: "parallax",
-    title: "Light that holds its place.",
-    body: "A weighted base, a machined hinge and a shade that stays exactly where you leave it.",
-    accent: "#ff795b",
+    title: "Light is the first material.",
+    body: "We model the sun in every room on the shortest day of the year, then decide where the walls go.",
+    accent: STUDIO_ACCENT,
     duration: 1.5,
     easing: "smooth",
   },
   {
-    id: "hardware-quote",
+    id: "studio-quote",
     kind: "quote",
-    title:
-      "The first lamp I have owned that disappears when I stop thinking about it.",
-    body: "Jonas Reed, Industrial Design Review",
-    accent: "#ff795b",
+    title: "They talked us out of an extension and into a better kitchen.",
+    body: "Hannah and Dev Rao, Longbarn House",
+    accent: STUDIO_ACCENT,
     duration: 1.4,
     easing: "smooth",
   },
 ];
 
-const Portfolio_SCENES: StoryScene[] = [
+const Foundry_SCENES: StoryScene[] = [
   {
-    id: "portfolio-hero",
+    id: "foundry-hero",
     kind: "hero",
-    title: "Stories with weight.",
-    body: "Field Notes is a small studio for products that need a point of view. Selected work, 2022 to 2026.",
-    accent: "#b6422a",
+    title: "Type for people who read the small print.",
+    body: "Saltmarsh is an independent type foundry in Edinburgh. Eleven families, drawn slowly, tested in real books and licensed in plain English.",
+    accent: FOUNDRY_ACCENT,
     duration: 1.3,
     easing: "smooth",
   },
   {
-    id: "portfolio-feature",
+    id: "foundry-feature",
     kind: "feature",
-    title: "Every project starts as a question.",
-    body: "What is the one thing?|What can disappear?|What remains?",
-    accent: "#b6422a",
+    title: "One family, three jobs.",
+    body: "Text. A sturdy serif for long reading, set at nine to twelve point.|Display. Tighter and sharper, cut for headlines.|Mono. A companion so code can sit beside prose without embarrassment.",
+    accent: FOUNDRY_ACCENT,
     duration: 1.7,
     easing: "smooth",
   },
   {
-    id: "portfolio-gallery",
+    id: "foundry-gallery",
     kind: "gallery",
-    title: "Selected work, in three parts.",
-    body: "Atlas|Kiln|Tide",
-    accent: "#b6422a",
+    title: "Three families, available now.",
+    body: "Marram Text · Serif, six styles|Tideline Display · Serif, four styles|Samphire Mono · Monospace, eight styles",
+    accent: FOUNDRY_ACCENT,
     duration: 1.8,
     easing: "smooth",
   },
   {
-    id: "portfolio-counter",
+    id: "foundry-counter",
     kind: "counter",
-    title: "27",
-    body: "Products shipped alongside founders who care about the details.",
-    accent: "#b6422a",
+    title: "1,240",
+    body: "Glyphs in Marram Text, including small capitals, five numeral styles and every accent we could justify.",
+    accent: FOUNDRY_ACCENT,
     duration: 1.3,
     easing: "smooth",
   },
   {
-    id: "portfolio-parallax",
+    id: "foundry-parallax",
     kind: "parallax",
-    title: "Built slowly, on purpose.",
-    body: "Research, writing and design in one room. No hand-offs, no theatre.",
-    accent: "#b6422a",
+    title: "Details you feel before you see.",
+    body: "Ink traps, optical sizes, a lowercase g that took four months. Most readers will never notice, which is the point.",
+    accent: FOUNDRY_ACCENT,
     duration: 1.5,
     easing: "smooth",
   },
   {
-    id: "portfolio-quote",
+    id: "foundry-quote",
     kind: "quote",
     title:
-      "They found the sentence we had been trying to write for two years.",
-    body: "Ada Okafor, Founder of Kiln",
-    accent: "#b6422a",
+      "We set a four-hundred-page novel in it and nobody noticed, which is the highest praise.",
+    body: "Elena Voss, art director at Lantern Press",
+    accent: FOUNDRY_ACCENT,
     duration: 1.4,
     easing: "smooth",
   },
 ];
 
 export const PRESETS: Record<WorldId, Preset> = {
-  saas: {
-    id: "saas",
-    label: "SaaS launch",
-    name: "Lumen",
-    address: "lumen.app/launch",
-    world: "saas",
+  roaster: {
+    id: "roaster",
+    label: "Coffee roaster",
+    name: "Calder Street Roasters",
+    address: "calderstreet.coffee",
+    world: "roaster",
     theme: {
-      bg: "#f3f0fb",
-      bgAlt: "#e9e3f7",
-      ink: "#191428",
-      muted: "#655f79",
-      surface: "#ffffff",
-      line: "rgba(25, 20, 40, 0.14)",
-      accent: "#5a36d6",
+      bg: "#efe6d3",
+      bgAlt: "#e6dbc4",
+      ink: "#261b14",
+      muted: "#6b5b4d",
+      surface: "#f7f1e2",
+      line: "rgba(38, 27, 20, 0.22)",
+      accent: ROASTER_ACCENT,
       dark: false,
     },
-    scenes: SaaS_SCENES,
+    scenes: Roaster_SCENES,
   },
-  hardware: {
-    id: "hardware",
-    label: "Hardware product",
-    name: "Arc One",
-    address: "arcone.co",
-    world: "hardware",
+  studio: {
+    id: "studio",
+    label: "Architects",
+    name: "Weir & Anselm Architects",
+    address: "weiranselm.studio",
+    world: "studio",
     theme: {
-      bg: "#131116",
-      bgAlt: "#1c1821",
-      ink: "#f4efe6",
-      muted: "#a8a197",
-      surface: "#211d25",
-      line: "rgba(244, 239, 230, 0.16)",
-      accent: "#ff795b",
+      bg: "#e5e3dc",
+      bgAlt: "#dad8cf",
+      ink: "#181b1c",
+      muted: "#585d5c",
+      surface: "#eeece6",
+      line: "rgba(24, 27, 28, 0.24)",
+      accent: STUDIO_ACCENT,
+      dark: false,
+    },
+    scenes: Studio_SCENES,
+  },
+  foundry: {
+    id: "foundry",
+    label: "Type foundry",
+    name: "Saltmarsh Type",
+    address: "saltmarsh.type",
+    world: "foundry",
+    theme: {
+      bg: "#15130f",
+      bgAlt: "#1d1a15",
+      ink: "#f1eadb",
+      muted: "#a69e8d",
+      surface: "#201d17",
+      line: "rgba(241, 234, 219, 0.22)",
+      accent: FOUNDRY_ACCENT,
       dark: true,
     },
-    scenes: Hardware_SCENES,
-  },
-  portfolio: {
-    id: "portfolio",
-    label: "Portfolio",
-    name: "Field Notes",
-    address: "fieldnotes.studio/work",
-    world: "portfolio",
-    theme: {
-      bg: "#f1ece1",
-      bgAlt: "#e7dfd0",
-      ink: "#24231d",
-      muted: "#71695b",
-      surface: "#faf6ec",
-      line: "rgba(36, 35, 29, 0.16)",
-      accent: "#b6422a",
-      dark: false,
-    },
-    scenes: Portfolio_SCENES,
+    scenes: Foundry_SCENES,
   },
 };
 
-export const PRESET_ORDER: WorldId[] = ["saas", "hardware", "portfolio"];
+export const PRESET_ORDER: WorldId[] = ["roaster", "studio", "foundry"];
+
+/** Gallery cards are authored as "Title · note"; the note is optional. */
+export function splitCard(part: string): { title: string; note: string } {
+  const [title, ...rest] = part.split("·").map((piece) => piece.trim());
+  return { title: title || part.trim(), note: rest.join(" · ") };
+}
