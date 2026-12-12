@@ -160,6 +160,7 @@ export class TerrainEngine {
   private disposed = false;
   private lost = false;
   private bloomNow = 0;
+  private pulseSmooth = 0;
   private readonly onContextLost = (e: Event) => {
     e.preventDefault();
     this.lost = true;
@@ -483,7 +484,11 @@ export class TerrainEngine {
       p.smoothing,
       p.reactivity,
     );
-    const pulse = this.pipeline.beat.pulse * (calm ? 0.4 : 1);
+    // Beats arrive as a hard 0->1 jump. Passing that straight to light and camera reads as a strobe,
+    // so ease it: a quick-but-soft rise, a slow fall, and a much smaller swing overall.
+    const rawPulse = this.pipeline.beat.pulse * (calm ? 0.4 : 1);
+    this.pulseSmooth += (rawPulse - this.pulseSmooth) * (1 - Math.exp(-dt * (rawPulse > this.pulseSmooth ? 7 : 2.2)));
+    const pulse = this.pulseSmooth * 0.3;
 
     // Scroll: rows enter at the far end; the fractional part slides the whole grid.
     const speed = p.speed * (calm ? 0.28 : 1);
@@ -519,7 +524,7 @@ export class TerrainEngine {
     this.theme.uTime.value = this.simTime;
 
     this.updateCamera(pulse, calm);
-    if (this.bloom) this.bloom.strength = this.bloomNow * (0.85 + pulse * 0.9);
+    if (this.bloom) this.bloom.strength = this.bloomNow * (0.92 + pulse * 0.5);
 
     this.render();
     this.drawStrip();
@@ -533,13 +538,9 @@ export class TerrainEngine {
     const x = (Math.sin(f * 0.071) * 2.2 + Math.sin(f * 0.173 + 1.3) * 0.7) * sway;
     const vx = (Math.cos(f * 0.071) * 2.2 * 0.071 + Math.cos(f * 0.173 + 1.3) * 0.7 * 0.173) * sway;
     const y = 3.5 + Math.sin(f * 0.13) * 0.3 * sway + this.pipeline.level * 0.5;
-    let sx = 0;
+    const sx = 0;
     let sy = 0;
-    if (!calm && pulse > 0.02) {
-      const s = pulse * pulse * 0.045;
-      sx = (hash1(this.simTime * 91.3) - 0.5) * s;
-      sy = (hash1(this.simTime * 57.7) - 0.5) * s;
-    }
+    if (!calm) sy = -pulse * 0.05; // a soft dip on the beat, never a shake
     cam.position.set(x + sx, y + sy, 0);
     cam.up.set(0, 1, 0);
     cam.lookAt(x * 0.3 + Math.sin(f * 0.09) * 3.2 * sway, 2.35 + Math.sin(f * 0.11) * 0.25 * sway, -34);
