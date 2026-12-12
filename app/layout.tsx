@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { SiteHeader } from "@/components/shell/site-header";
+import { Splash, splashGate } from "@/components/shell/splash";
+import { projects } from "@/lib/playground/projects";
 import { SiteFooter } from "@/components/shell/site-footer";
 import { SITE_URL } from "@/lib/site";
 import { SiteFrame } from "@/components/shell/site-frame";
@@ -54,8 +56,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className={`${sans.variable} ${mono.variable} ${display.variable}`}
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: splashGate }} />
+      </head>
       <body>
+        <Splash total={projects.filter((p) => p.category !== "Software").length} />
         <SiteFrame
           header={
             <>

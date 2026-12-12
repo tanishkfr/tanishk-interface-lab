@@ -1,6 +1,6 @@
 /* Masthead as a specimen label. */
 .sn { border-bottom: 0; background: var(--lab-ground); }
-.sn-grid { position: relative; display: grid; grid-template-columns: 230px minmax(0, 1fr) 190px; height: 78px; max-width: 1480px; margin: 0 auto; border-inline: 1px solid var(--lab-ink); }
+.sn-grid { position: relative; display: grid; grid-template-columns: 230px minmax(0, 1fr) 190px; height: 78px; border-bottom: 1px solid var(--lab-ink); }
 .sn-links { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .sn-cell { position: relative; display: flex; flex-direction: column; justify-content: space-between; padding: 11px 16px 10px; border-left: 1px solid var(--lab-ink); color: var(--lab-ink); transition: background 0.22s, color 0.22s; }
 .sn-brand { border-left: 0; }
@@ -18,10 +18,8 @@
 .sn-index .sn-name { gap: 6px; }
 .sn-toggle { display: none; }
 
-/* ruler: ticks, with a bar that slides under the hovered or current cell */
-.sn-ruler { position: relative; height: 9px; border-block: 1px solid var(--lab-ink); background:
-  repeating-linear-gradient(90deg, rgba(37,38,32,0.55) 0 1px, transparent 1px 8px) bottom/100% 4px no-repeat,
-  repeating-linear-gradient(90deg, rgba(37,38,32,0.8) 0 1px, transparent 1px 40px) bottom/100% 7px no-repeat; overflow: hidden; }
+/* a plain rule, with a bar that slides under the hovered or current cell */
+.sn-ruler { position: relative; height: 4px; overflow: hidden; }
 .sn-mark { position: absolute; left: 0; top: 0; height: 100%; background: var(--lab-ink); transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.2, 1), width 0.35s cubic-bezier(0.2, 0.9, 0.2, 1); }
 
 /* preview drop */
@@ -29,7 +27,11 @@
 .sn-drop-head { display: flex; justify-content: space-between; margin-bottom: 14px; }
 .sn-drop-head .sn-micro { opacity: 0.85; }
 .sn-all:hover { opacity: 1; text-decoration: underline; }
-.sn-drop ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.sn-drop ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr)); gap: 12px; }
+.sn-tile { aspect-ratio: 8 / 5; border: 1px solid var(--lab-ink); background: rgba(255,255,255,0.45); padding: 12px; display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.25s, box-shadow 0.25s, background 0.25s; }
+.sn-tile-name { font: 700 20px/1.05 var(--font-lab-sans), sans-serif; letter-spacing: -0.02em; }
+.sn-drop li a:hover .sn-tile { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--lab-ink); background: rgba(255,255,255,0.8); }
+.sn-tile .sn-micro i { opacity: 0.8; transform: none; }
 .sn-drop li a { display: grid; gap: 4px; color: var(--lab-ink); }
 .sn-thumb { display: block; aspect-ratio: 8 / 5; border: 1px solid var(--lab-ink); overflow: hidden; transition: transform 0.25s, box-shadow 0.25s; }
 .sn-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -44,7 +46,7 @@
   .sn-drop ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 860px) {
-  .sn-grid { grid-template-columns: 1fr 56px; height: 62px; border-inline: 0; }
+  .sn-grid { grid-template-columns: 1fr 56px; height: 62px; }
   .sn-brand { flex-direction: row; align-items: center; padding-inline: 24px; }
   .sn-brand .sn-micro { display: none; }
   .sn-toggle { display: grid; place-items: center; border: 0; border-left: 1px solid var(--lab-ink); background: none; color: inherit; cursor: pointer; }

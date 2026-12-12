@@ -1,0 +1,17 @@
+/* Splash: plays once per session. Pure CSS timeline, so it also ends without JS. */
+.splash { position: fixed; inset: 0; z-index: 200; background: #23241f; color: #f3f1e8; display: grid; grid-template-rows: auto 1fr auto; padding: clamp(20px, 3vw, 40px); animation: splash-exit 0.75s cubic-bezier(0.76, 0, 0.24, 1) 1.65s both; }
+html[data-splash="skip"] .splash { display: none; }
+html[data-splash="on"] body { overflow: hidden; }
+.splash-top, .splash-bottom { display: flex; justify-content: space-between; font: 400 11px/1 var(--font-lab-mono), monospace; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0; animation: splash-fade 0.5s ease 0.2s forwards; }
+.splash-svg { align-self: center; justify-self: center; width: min(90vw, 1180px); height: auto; overflow: hidden; }
+.splash-svg text { font-family: var(--lab-expressive); font-size: 390px; fill: #f3f1e8; }
+.splash-letter { animation: splash-rise 0.85s cubic-bezier(0.2, 1, 0.3, 1) both; animation-delay: calc(0.12s + var(--i) * 0.1s); }
+.splash-letter:last-child text { fill: #e5e94b; }
+.splash-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #ffffff20; }
+.splash-bar i { display: block; height: 100%; background: #e5e94b; transform-origin: left; animation: splash-fill 1.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes splash-rise { from { transform: translateY(110%); } to { transform: none; } }
+@keyframes splash-fade { to { opacity: 0.7; } }
+@keyframes splash-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes splash-exit { to { transform: translateY(-100%); visibility: hidden; } }
+.splash-svg { clip-path: inset(0); }
+@media (prefers-reduced-motion: reduce) { .splash { display: none; } }

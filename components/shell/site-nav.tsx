@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { Icon } from "@/components/playground/icons";
 import { PASTEL } from "@/components/playground/artwork";
 
-export type NavItem = { slug: string; name: string; medium: string };
+export type NavItem = { key: string; href: string; name: string; note: string; image?: string; tag?: string };
 export type NavSection = {
   href: string;
   label: string;
@@ -107,18 +107,25 @@ export function SiteNav({ sections }: { sections: NavSection[] }) {
         <div className="sn-drop" style={{ "--tint": open.tint } as CSSProperties} onMouseEnter={() => enter(hover!)} onMouseLeave={leave}>
           <div className="sn-drop-head">
             <span className="sn-micro">{open.label} · {open.count}</span>
-            <Link href={open.href} className="sn-micro sn-all">See all ↗</Link>
+            <Link href={open.href} className="sn-micro sn-all">See all {open.count} ↗</Link>
           </div>
-          <ul>
-            {open.items!.map((it) => (
-              <li key={it.slug}>
-                <Link href={`/play/${it.slug}`} onClick={() => setHover(null)}>
-                  <span className="sn-thumb" style={{ background: PASTEL[it.slug] ?? "#eee" }}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={`/previews/${it.slug}.jpg`} alt="" loading="lazy" width="320" height="200" />
-                  </span>
-                  <strong>{it.name}</strong>
-                  <small>{it.medium}</small>
+          <ul className={open.items!.some((it) => it.image) ? "" : "is-text"} style={{ "--cols": open.items!.some((it) => it.image) ? Math.min(6, open.items!.length) : 4 } as CSSProperties}>
+            {open.items!.map((it, n) => (
+              <li key={it.key}>
+                <Link href={it.href} onClick={() => setHover(null)}>
+                  {it.image ? (
+                    <span className="sn-thumb" style={{ background: PASTEL[it.key] ?? "#eee" }}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={it.image} alt="" loading="lazy" width="320" height="200" />
+                    </span>
+                  ) : (
+                    <span className="sn-tile">
+                      <span className="sn-micro"><b>{String(n + 1).padStart(2, "0")}</b><i>{it.tag}</i></span>
+                      <span className="sn-tile-name">{it.name}</span>
+                    </span>
+                  )}
+                  {it.image && <strong>{it.name}</strong>}
+                  <small>{it.note}</small>
                 </Link>
               </li>
             ))}
