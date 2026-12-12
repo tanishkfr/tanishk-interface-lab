@@ -23,6 +23,7 @@ out vec4 outColor;
 
 uniform sampler2D uImg;
 uniform sampler2D uDepth;
+uniform sampler2D uBack;   // the picture with every near edge filled from the far side
 uniform vec4  uFit;        // xy: visible fraction of the image, zw: offset
 uniform vec2  uImgPx;      // picture size in px
 uniform vec2  uDepthPx;    // depth grid size in px
@@ -138,6 +139,11 @@ void main() {
     col = textureLod(uImg, pc, 0.0).rgb;
   }
 
+  // a ray that lands on the wall of an edge is looking at the shape's own rim, stretched. Show the
+  // background plate there instead, so what is uncovered reads as the background continuing.
+  float wall = smoothstep(0.02, 0.14, gm) * smoothstep(0.03, 0.2, H(p0) - layer) * smoothstep(0.0012, 0.01, length(uOff));
+  col = mix(col, texture(uBack, pc).rgb, wall);
+
   // depth fog: the far end of the scene sinks into the haze colour, thinner toward the top of the frame
   float rise = mix(0.22, 1.0, smoothstep(0.02, 0.55, s.y));
   float f = clamp(uFog * pow(1.0 - hh, 1.25) * rise, 0.0, 1.0);
@@ -165,6 +171,7 @@ void main() {
 export const UNIFORM_NAMES = [
   "uImg",
   "uDepth",
+  "uBack",
   "uFit",
   "uImgPx",
   "uDepthPx",

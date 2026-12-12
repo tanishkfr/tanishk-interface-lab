@@ -110,6 +110,18 @@ export function encodeDepthPng(raw: Uint8Array, march: Uint8Array, w: number, h:
   return c.toDataURL("image/png");
 }
 
+/** The background plate (RGBA bytes) as a JPEG data URL for the embed. */
+export function encodePlateJpeg(plate: Uint8Array, w: number, h: number, quality = 0.8): string {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d")!;
+  const img = ctx.createImageData(w, h);
+  img.data.set(plate);
+  ctx.putImageData(img, 0, 0);
+  return c.toDataURL("image/jpeg", quality);
+}
+
 export function clipboardImage(e: ClipboardEvent): File | null {
   const items = e.clipboardData?.items;
   if (!items) return null;

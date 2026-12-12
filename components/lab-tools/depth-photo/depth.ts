@@ -6,6 +6,8 @@
  * picture's edges with a guided filter. It is an approximation and the UI says so.
  */
 
+import { blurChannels } from "./scene-kit.ts";
+
 export interface EstimateOptions {
   /** 0..1, how strongly "lower in the frame is nearer" counts. */
   vertical: number;
@@ -51,31 +53,7 @@ export function luminance(rgba: ArrayLike<number>, w: number, h: number): Float3
 
 /** Separable box blur with clamped edges. Runs `passes` times (3 approximates a Gaussian). */
 export function boxBlur(src: Float32Array, w: number, h: number, r: number, passes = 1): Float32Array {
-  r = Math.max(0, Math.floor(r));
-  const a: Float32Array = src.slice();
-  if (r === 0 || passes <= 0) return a;
-  const b: Float32Array = new Float32Array(src.length);
-  const inv = 1 / (2 * r + 1);
-  for (let p = 0; p < passes; p++) {
-    for (let y = 0; y < h; y++) {
-      const row = y * w;
-      let sum = 0;
-      for (let k = -r; k <= r; k++) sum += a[row + Math.min(w - 1, Math.max(0, k))];
-      for (let x = 0; x < w; x++) {
-        b[row + x] = sum * inv;
-        sum += a[row + Math.min(w - 1, x + r + 1)] - a[row + Math.max(0, x - r)];
-      }
-    }
-    for (let x = 0; x < w; x++) {
-      let sum = 0;
-      for (let k = -r; k <= r; k++) sum += b[Math.min(h - 1, Math.max(0, k)) * w + x];
-      for (let y = 0; y < h; y++) {
-        a[y * w + x] = sum * inv;
-        sum += b[Math.min(h - 1, y + r + 1) * w + x] - b[Math.max(0, y - r) * w + x];
-      }
-    }
-  }
-  return a;
+  return blurChannels(src, w, h, 1, r, passes);
 }
 
 /**
@@ -254,36 +232,37 @@ export function farColor(
   return [r / c, g / c, bl / c];
 }
 
+/** Sliding-window minimum of one line (window 2r+1, clamped at the ends) using a monotonic queue. */
+function slideMin(src: Uint8Array, off: number, stride: number, n: number, r: number, out: Uint8Array, outOff: number, outStride: number, q: Int32Array) {
+  let head = 0;
+  let tail = 0;
+  let next = 0;
+  for (let i = 0; i < n; i++) {
+    const hi = Math.min(n - 1, i + r);
+    while (next <= hi) {
+      const v = src[off + next * stride];
+      while (tail > head && src[off + q[tail - 1] * stride] >= v) tail--;
+      q[tail++] = next++;
+    }
+    while (q[head] < i - r) head++;
+    out[outOff + i * outStride] = src[off + q[head] * stride];
+  }
+}
+
 /** Grey-scale erosion: spreads the farthest values `r` pixels into nearer neighbours. */
 export function minFilter(src: Uint8Array, w: number, h: number, r: number): Uint8Array {
   r = Math.max(0, Math.floor(r));
   if (r === 0) return src.slice();
   const tmp = new Uint8Array(src.length);
-  for (let y = 0; y < h; y++) {
-    const row = y * w;
-    for (let x = 0; x < w; x++) {
-      let m = 255;
-      const x0 = Math.max(0, x - r);
-      const x1 = Math.min(w - 1, x + r);
-      for (let k = x0; k <= x1; k++) if (src[row + k] < m) m = src[row + k];
-      tmp[row + x] = m;
-    }
-  }
   const out = new Uint8Array(src.length);
-  for (let x = 0; x < w; x++) {
-    for (let y = 0; y < h; y++) {
-      let m = 255;
-      const y0 = Math.max(0, y - r);
-      const y1 = Math.min(h - 1, y + r);
-      for (let k = y0; k <= y1; k++) if (tmp[k * w + x] < m) m = tmp[k * w + x];
-      out[y * w + x] = m;
-    }
-  }
+  const q = new Int32Array(Math.max(w, h) + 1);
+  for (let y = 0; y < h; y++) slideMin(src, y * w, 1, w, r, tmp, y * w, 1, q);
+  for (let x = 0; x < w; x++) slideMin(tmp, x, w, h, r, out, x, w, q);
   return out;
 }
 
 /** Radii used to prepare the depth that the parallax ray marches against. */
-export const MARCH_ERODE = 1;
+export const MARCH_ERODE = 3;
 export const MARCH_BLUR = 1;
 export const MARCH_PASSES = 2;
 /** How far a change in the raw depth can reach in the march depth. */
@@ -382,4 +361,114 @@ export function resampleBytes(src: Uint8Array, sw: number, sh: number, dw: numbe
     }
   }
   return out;
+}
+
+/* ───────────── background plate: what is behind a near edge ───────────── */
+
+/** Radius, in depth-grid pixels, within which a near edge borrows colour from the far side. */
+export function backgroundRadius(w: number, h: number): number {
+  return Math.max(3, Math.round(Math.max(w, h) * 0.012));
+}
+const BG_BLUR_PASSES = 2;
+const BG_TOLERANCE = 10;
+
+/** How far a change in the raw depth or the picture can reach in the background plate. */
+export function backgroundSupport(w: number, h: number): number {
+  const r = backgroundRadius(w, h);
+  return r + Math.max(2, Math.round(r / 5)) * BG_BLUR_PASSES;
+}
+
+/**
+ * A copy of the picture in which every pixel takes its colour from the far side of any nearby
+ * depth edge (a far-weighted blur). The shader shows this plate wherever a ray lands on the
+ * wall of an edge, so what is uncovered next to a foreground shape looks like the background
+ * continuing, instead of the shape's own edge colour smeared across the gap.
+ *
+ * `rgba` is the picture at the depth grid's size. Returns RGBA bytes, alpha 255.
+ */
+export function buildBackground(rgba: ArrayLike<number>, raw: Uint8Array, w: number, h: number): Uint8Array {
+  const n = w * h;
+  const r = backgroundRadius(w, h);
+  const rb = Math.max(2, Math.round(r / 5));
+  const far = minFilter(raw, w, h, r);
+  const wgt = new Float32Array(n);
+  const cr = new Float32Array(n);
+  const cg = new Float32Array(n);
+  const cb = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const t = clamp01((raw[i] - far[i] - BG_TOLERANCE) / BG_TOLERANCE);
+    const m = 1 - t * t * (3 - 2 * t);
+    wgt[i] = m;
+    cr[i] = rgba[i * 4] * m;
+    cg[i] = rgba[i * 4 + 1] * m;
+    cb[i] = rgba[i * 4 + 2] * m;
+  }
+  const pack = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    pack[i * 4] = wgt[i];
+    pack[i * 4 + 1] = cr[i];
+    pack[i * 4 + 2] = cg[i];
+    pack[i * 4 + 3] = cb[i];
+  }
+  const bl = blurChannels(pack, w, h, 4, rb, BG_BLUR_PASSES);
+  const out = new Uint8Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const m = bl[i * 4];
+    const br = bl[i * 4 + 1];
+    const bg = bl[i * 4 + 2];
+    const bb = bl[i * 4 + 3];
+    const k = m > 1e-4 ? 1 / m : 0;
+    const have = clamp01((m - 0.02) / 0.2);
+    out[i * 4] = Math.round(rgba[i * 4] + ((m > 1e-4 ? br * k : rgba[i * 4]) - rgba[i * 4]) * have);
+    out[i * 4 + 1] = Math.round(rgba[i * 4 + 1] + ((m > 1e-4 ? bg * k : rgba[i * 4 + 1]) - rgba[i * 4 + 1]) * have);
+    out[i * 4 + 2] = Math.round(rgba[i * 4 + 2] + ((m > 1e-4 ? bb * k : rgba[i * 4 + 2]) - rgba[i * 4 + 2]) * have);
+    out[i * 4 + 3] = 255;
+  }
+  return out;
+}
+
+/**
+ * Recomputes the background plate around `rect` after the raw depth changed there. Every pixel
+ * it writes equals what a full `buildBackground` would give. Returns the rect it wrote.
+ */
+export function updateBackground(
+  rgba: ArrayLike<number>,
+  raw: Uint8Array,
+  plate: Uint8Array,
+  w: number,
+  h: number,
+  rect: Rect,
+): Rect | null {
+  const S = backgroundSupport(w, h);
+  const target = rectClamp({ x0: rect.x0 - S, y0: rect.y0 - S, x1: rect.x1 + S, y1: rect.y1 + S }, w, h);
+  const grown = rectClamp({ x0: rect.x0 - 2 * S, y0: rect.y0 - 2 * S, x1: rect.x1 + 2 * S, y1: rect.y1 + 2 * S }, w, h);
+  if (!target || !grown) return null;
+  const cw = grown.x1 - grown.x0;
+  const ch = grown.y1 - grown.y0;
+  const cropRaw = new Uint8Array(cw * ch);
+  const cropRgba = new Uint8ClampedArray(cw * ch * 4);
+  for (let y = 0; y < ch; y++) {
+    const s = (grown.y0 + y) * w + grown.x0;
+    cropRaw.set(raw.subarray(s, s + cw), y * cw);
+    for (let x = 0; x < cw; x++) {
+      const si = (s + x) * 4;
+      const di = (y * cw + x) * 4;
+      cropRgba[di] = rgba[si];
+      cropRgba[di + 1] = rgba[si + 1];
+      cropRgba[di + 2] = rgba[si + 2];
+      cropRgba[di + 3] = 255;
+    }
+  }
+  const built = buildBackground(cropRgba, cropRaw, cw, ch);
+  for (let y = target.y0; y < target.y1; y++) {
+    for (let x = target.x0; x < target.x1; x++) {
+      const si = ((y - grown.y0) * cw + (x - grown.x0)) * 4;
+      const di = (y * w + x) * 4;
+      plate[di] = built[si];
+      plate[di + 1] = built[si + 1];
+      plate[di + 2] = built[si + 2];
+      plate[di + 3] = 255;
+    }
+  }
+  return target;
 }

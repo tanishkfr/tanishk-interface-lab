@@ -10,6 +10,8 @@ export interface EmbedOptions {
   imageUrl: string;
   /** Depth map as a PNG data URL: R is raw depth, G is the march depth. */
   depthUrl: string;
+  /** Optional background plate (picture with near edges filled from the far side), as a data URL. */
+  backUrl?: string;
   imgW: number;
   imgH: number;
   depthW: number;
@@ -91,6 +93,7 @@ export function viewerScript(): string {
   C.uniforms.forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
   gl.uniform1i(U.uImg, 0);
   gl.uniform1i(U.uDepth, 1);
+  gl.uniform1i(U.uBack, 2);
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
   function load(src) {
@@ -112,9 +115,10 @@ export function viewerScript(): string {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   }
-  Promise.all([load(C.img), load(C.depth)]).then(function (im) {
+  Promise.all([load(C.img), load(C.depth), C.back ? load(C.back) : Promise.resolve(null)]).then(function (im) {
     tex(0, im[0], true);
     tex(1, im[1], false);
+    tex(2, im[2] || im[0], false);
     start();
   }, still);
 
@@ -195,13 +199,14 @@ export function viewerScript(): string {
 
 /** Builds the full standalone HTML document. Throws if a data URL is not an image. */
 export function buildEmbedHtml(o: EmbedOptions): string {
-  if (!isDataUrl(o.imageUrl) || !isDataUrl(o.depthUrl)) {
+  if (!isDataUrl(o.imageUrl) || !isDataUrl(o.depthUrl) || (o.backUrl !== undefined && !isDataUrl(o.backUrl))) {
     throw new Error("The picture and depth map must be image data URLs.");
   }
   const settings = embedSettings(o.view);
   const config = {
     img: o.imageUrl,
     depth: o.depthUrl,
+    back: o.backUrl ?? null,
     w: o.imgW,
     h: o.imgH,
     dw: o.depthW,

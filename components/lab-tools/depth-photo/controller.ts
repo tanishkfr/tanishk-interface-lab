@@ -18,10 +18,12 @@ import {
   type StrokeState,
 } from "./brush.ts";
 import {
+  buildBackground,
   buildMarchDepth,
   estimateDepth,
   farColor,
   rectUnion,
+  updateBackground,
   updateMarchDepth,
   type EstimateOptions,
   type Rect,
@@ -49,9 +51,12 @@ import {
   decodePicture,
   encodeDepthPng,
   encodePictureJpeg,
+  encodePlateJpeg,
+  gridPixels,
   PictureError,
 } from "./picture.ts";
 import { drawSampleScene, type SampleScene } from "./scene.ts";
+import { FOREST, loadForestRoad } from "./forest.ts";
 import { stepsFor } from "./shader.ts";
 
 export type Tool = "look" | BrushMode;
@@ -66,8 +71,16 @@ export interface Live {
   reduced: boolean;
 }
 
+export type SampleId = "forest" | "lake";
+
 export interface PictureMeta {
   kind: "sample" | "photo";
+  /** Which built-in sample this is, when `kind` is "sample". */
+  sampleId?: SampleId;
+  /** What the badge on the picture says about where its depth came from. */
+  depthNote?: string;
+  /** Attribution line for a built-in photograph. */
+  credit?: string;
   name: string;
   w: number;
   h: number;
@@ -115,7 +128,7 @@ export interface Controller {
   kick(): void;
   syncCursor(): void;
   loadFile(file: File): Promise<void>;
-  loadSample(): void;
+  loadSample(id?: SampleId): void;
   undo(): void;
   redo(): void;
   clearEdits(): void;
@@ -151,9 +164,13 @@ export function createController(
   let pic: Picture | null = null;
   let field: DepthField | null = null;
   let march: Uint8Array = new Uint8Array(1);
+  /** The picture at the depth grid's size, and the background plate built from it. */
+  let rgbGrid: ArrayLike<number> = new Uint8ClampedArray(4);
+  let plate: Uint8Array = new Uint8Array(4);
   const history = new History();
   let sample: SampleScene | null = null;
   let version = 0;
+  let loadToken = 0;
 
   const s = {
     spring: makeSpring(-1, 0.28),
@@ -204,6 +221,8 @@ export function createController(
     pic = p;
     field = createField(depth, p.dw, p.dh);
     march = buildMarchDepth(field.final, p.dw, p.dh);
+    rgbGrid = p.grid ?? gridPixels(p.canvas, p.dw, p.dh);
+    plate = buildBackground(rgbGrid, field.final, p.dw, p.dh);
     history.clear();
     hooks.onHistory(false, false);
     version++;
@@ -220,6 +239,7 @@ export function createController(
     if (engine) {
       engine.setImage(p.canvas);
       engine.setDepth(field.final, march, p.dw, p.dh);
+      engine.setBack(plate, p.dw, p.dh);
     }
     hooks.onPicture(p.meta, fog, focus);
     s.dirty = true;
@@ -227,11 +247,13 @@ export function createController(
     kick();
   }
 
-  function loadSample() {
+  function applyLake() {
     if (!sample) sample = drawSampleScene(800);
     const sc = sample;
     const meta: PictureMeta = {
       kind: "sample",
+      sampleId: "lake",
+      depthNote: "Depth painted in code",
       name: sc.name,
       w: sc.color.width,
       h: sc.color.height,
@@ -252,10 +274,47 @@ export function createController(
       sc.fog,
       0.58,
     );
-    hooks.onStatus("Sample scene ready. Its depth was painted in code, so it is exact.");
+    hooks.onStatus("Painted lake ready. Its depth was drawn with the picture, so it is exact.");
+  }
+
+  /** The real photograph with its hand-built depth; falls back to the painted lake if it cannot load. */
+  async function loadForest() {
+    const token = ++loadToken;
+    try {
+      const f = await loadForestRoad();
+      if (disposed || token !== loadToken) return;
+      const meta: PictureMeta = {
+        kind: "sample",
+        sampleId: "forest",
+        depthNote: "Depth modelled by hand",
+        credit: FOREST.credit,
+        name: FOREST.name,
+        w: f.w,
+        h: f.h,
+        srcW: f.w,
+        srcH: f.h,
+      };
+      applyPicture(
+        { canvas: f.canvas, w: f.w, h: f.h, dw: f.dw, dh: f.dh, grid: null, meta },
+        f.depth.slice(),
+        FOREST.fog,
+        FOREST.focus,
+      );
+      hooks.onStatus("Forest road ready. Its depth is a model of the place: ground plane, walls of trees, a few hand-placed shapes.");
+    } catch {
+      if (disposed || token !== loadToken) return;
+      applyLake();
+    }
+  }
+
+  function loadSample(id: SampleId = "forest") {
+    loadToken++;
+    if (id === "lake") applyLake();
+    else void loadForest();
   }
 
   async function loadFile(file: File) {
+    loadToken++;
     hooks.onStatus(`Reading ${file.name || "picture"}…`);
     try {
       const d = await decodePicture(file);
@@ -304,7 +363,9 @@ export function createController(
     const base = estimateDepth(pic.grid, pic.dw, pic.dh, L.estimate);
     setBase(field, base);
     march.set(buildMarchDepth(field.final, pic.dw, pic.dh));
+    plate = buildBackground(rgbGrid, field.final, pic.dw, pic.dh);
     engine?.setDepth(field.final, march, pic.dw, pic.dh);
+    engine?.setBack(plate, pic.dw, pic.dh);
     version++;
     s.dirty = true;
     kick();
@@ -314,6 +375,8 @@ export function createController(
     if (!pic || !field || !rect) return;
     const wrote = updateMarchDepth(field.final, march, pic.dw, pic.dh, rect);
     engine?.updateDepthRect(rectUnion(rect, wrote) ?? rect);
+    const backWrote = updateBackground(rgbGrid, field.final, plate, pic.dw, pic.dh, rect);
+    if (backWrote) engine?.updateBackRect(backWrote);
     version++;
     s.dirty = true;
     kick();
@@ -860,9 +923,11 @@ export function createController(
     const L = getLive();
     const imageUrl = encodePictureJpeg(pic.canvas, 1280, 0.86);
     const depthUrl = encodeDepthPng(field.final, march, pic.dw, pic.dh);
+    const backUrl = encodePlateJpeg(plate, pic.dw, pic.dh);
     const html = buildEmbedHtml({
       imageUrl,
       depthUrl,
+      backUrl,
       imgW: pic.w,
       imgH: pic.h,
       depthW: pic.dw,

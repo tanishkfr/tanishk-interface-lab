@@ -85,6 +85,20 @@
 .dp-chip--quiet:empty {
   display: none;
 }
+.dp-credit {
+  position: absolute;
+  top: 18px;
+  right: 16px;
+  z-index: 3;
+  margin: 0;
+  max-width: min(36%, 300px);
+  text-align: right;
+  pointer-events: none;
+  font: 500 10px/1.45 var(--lab-font-mono);
+  letter-spacing: 0.04em;
+  color: rgba(244, 242, 234, 0.82);
+  text-shadow: 0 1px 8px rgba(14, 12, 24, 0.8), 0 0 2px rgba(14, 12, 24, 0.6);
+}
 .dp-num {
   font-variant-numeric: tabular-nums;
   display: inline-block;
@@ -328,6 +342,12 @@
   .dp-chips--tl {
     top: 12px;
     left: 12px;
+  }
+  .dp-credit {
+    top: auto;
+    bottom: 44px;
+    right: 12px;
+    max-width: 62%;
   }
   .dp-hint {
     left: 12px;

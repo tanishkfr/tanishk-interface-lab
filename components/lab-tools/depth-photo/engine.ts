@@ -17,11 +17,13 @@ export class DepthEngine {
   private vao: WebGLVertexArrayObject | null = null;
   private imgTex: WebGLTexture | null = null;
   private depthTex: WebGLTexture | null = null;
+  private backTex: WebGLTexture | null = null;
   private locs = new Map<string, WebGLUniformLocation | null>();
   private disposed = false;
   private lost = false;
   /** Copies the engine can re-upload after the context is restored. */
   private imgSource: HTMLCanvasElement | null = null;
+  private backPlate: { rgba: Uint8Array; w: number; h: number } | null = null;
   private depthPair: { raw: Uint8Array; march: Uint8Array; w: number; h: number } | null = null;
   onContext?: (state: "lost" | "restored") => void;
 
@@ -57,6 +59,10 @@ export class DepthEngine {
       if (this.depthPair) {
         const d = this.depthPair;
         this.setDepth(d.raw, d.march, d.w, d.h);
+      }
+      if (this.backPlate) {
+        const b = this.backPlate;
+        this.setBack(b.rgba, b.w, b.h);
       }
       this.lost = false;
       this.onContext?.("restored");
@@ -98,6 +104,7 @@ export class DepthEngine {
     gl.useProgram(prog);
     gl.uniform1i(this.locs.get("uImg") ?? null, 0);
     gl.uniform1i(this.locs.get("uDepth") ?? null, 1);
+    gl.uniform1i(this.locs.get("uBack") ?? null, 2);
 
     this.imgTex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, this.imgTex);
@@ -112,6 +119,15 @@ export class DepthEngine {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+    this.backTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, this.backTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    // until a plate is supplied, a 1x1 mid-grey: the shader only blends it in where edges stretch
+    this.backPlate = null;
   }
 
   get isLost() {
@@ -156,6 +172,39 @@ export class DepthEngine {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, w, h, 0, gl.RG, gl.UNSIGNED_BYTE, rg);
   }
 
+  /** Uploads the background plate (RGBA bytes at the depth grid's size). */
+  setBack(rgba: Uint8Array, w: number, h: number) {
+    this.backPlate = { rgba, w, h };
+    if (this.lost) return;
+    const gl = this.gl;
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, this.backTex);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
+  }
+
+  /** Uploads only a rectangle of the background plate. */
+  updateBackRect(rect: Rect) {
+    const b = this.backPlate;
+    if (!b || this.lost) return;
+    const gl = this.gl;
+    const rw = rect.x1 - rect.x0;
+    const rh = rect.y1 - rect.y0;
+    if (rw <= 0 || rh <= 0) return;
+    const out = new Uint8Array(rw * rh * 4);
+    for (let y = 0; y < rh; y++) {
+      const s = ((rect.y0 + y) * b.w + rect.x0) * 4;
+      out.set(b.rgba.subarray(s, s + rw * 4), y * rw * 4);
+    }
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, this.backTex);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, rect.x0, rect.y0, rw, rh, gl.RGBA, gl.UNSIGNED_BYTE, out);
+  }
+
   /** Uploads only a rectangle of the depth maps (a brush stroke). */
   updateDepthRect(rect: Rect) {
     const d = this.depthPair;
@@ -188,6 +237,8 @@ export class DepthEngine {
     gl.bindTexture(gl.TEXTURE_2D, this.imgTex);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.depthTex);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, this.backTex);
     for (const name of Object.keys(values) as UniformName[]) {
       const loc = this.locs.get(name);
       const v = values[name];
@@ -210,6 +261,7 @@ export class DepthEngine {
     try {
       gl.deleteTexture(this.imgTex);
       gl.deleteTexture(this.depthTex);
+      gl.deleteTexture(this.backTex);
       gl.deleteVertexArray(this.vao);
       gl.deleteProgram(this.program);
     } catch {

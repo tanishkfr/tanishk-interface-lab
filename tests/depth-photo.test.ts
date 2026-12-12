@@ -797,3 +797,189 @@ test("the seeded generators are deterministic", () => {
   const u = Array.from({ length: 200 }, (_, i) => hash01(i));
   assert.ok(u.every((v) => v >= 0 && v < 1));
 });
+
+/* ───────────── background plate, sample photo and sample scene geometry ───────────── */
+import {
+  backgroundRadius,
+  backgroundSupport,
+  buildBackground,
+  updateBackground,
+} from "../components/lab-tools/depth-photo/depth.ts";
+import { depthBytesFromRgba } from "../components/lab-tools/depth-photo/forest.ts";
+import { Noise, blurChannels, depthGrid, rolloff } from "../components/lab-tools/depth-photo/scene-kit.ts";
+import {
+  RANGES,
+  SCENE_H,
+  SHORE_Y,
+  WATER_FAR,
+  WATER_NEAR,
+  buildRidges,
+  rangeDepth,
+  waterDepth,
+  waterRowForDepth,
+} from "../components/lab-tools/depth-photo/scene.ts";
+import fs from "node:fs";
+
+function naiveMin(src: Uint8Array, w: number, h: number, r: number) {
+  const out = new Uint8Array(src.length);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      let m = 255;
+      for (let j = Math.max(0, y - r); j <= Math.min(h - 1, y + r); j++)
+        for (let i = Math.max(0, x - r); i <= Math.min(w - 1, x + r); i++) m = Math.min(m, src[j * w + i]);
+      out[y * w + x] = m;
+    }
+  return out;
+}
+
+test("minFilter (monotonic queue) equals the brute-force window minimum", () => {
+  const w = 37;
+  const h = 29;
+  const src = new Uint8Array(w * h);
+  let a = 12345;
+  for (let i = 0; i < src.length; i++) {
+    a = (a * 1103515245 + 12345) & 0x7fffffff;
+    src[i] = a % 256;
+  }
+  for (const r of [1, 3, 8, 40]) assert.deepEqual(minFilter(src, w, h, r), naiveMin(src, w, h, r));
+});
+
+test("boxBlur keeps a constant image constant and conserves the mean", () => {
+  const w = 20;
+  const h = 13;
+  const flat = new Float32Array(w * h).fill(0.4);
+  for (const v of boxBlur(flat, w, h, 4, 3)) assert.ok(Math.abs(v - 0.4) < 1e-5);
+  const ch = new Float32Array(w * h * 4);
+  for (let i = 0; i < ch.length; i++) ch[i] = (i % 4) + 1;
+  const b = blurChannels(ch, w, h, 4, 2, 2);
+  for (let i = 0; i < b.length; i++) assert.ok(Math.abs(b[i] - ((i % 4) + 1)) < 1e-4);
+});
+
+function plateFixture(w: number, h: number) {
+  const rgba = new Uint8ClampedArray(w * h * 4);
+  const raw = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      const near = x > w * 0.45 && x < w * 0.6 && y > h * 0.2; // a near post in front of a far wall
+      raw[i] = near ? 220 : 40;
+      // the post is dark, the wall is light with a gentle texture
+      const v = near ? 20 : 200 + ((x * 7 + y * 13) % 30);
+      rgba[i * 4] = rgba[i * 4 + 1] = rgba[i * 4 + 2] = v;
+      rgba[i * 4 + 3] = 255;
+    }
+  return { rgba, raw };
+}
+
+test("buildBackground: a pixel on a near object takes the colour of the far side, not its own", () => {
+  const w = 120;
+  const h = 80;
+  const { rgba, raw } = plateFixture(w, h);
+  const plate = buildBackground(rgba, raw, w, h);
+  // a dark post pixel just inside its edge now reads light (the wall behind it)
+  const edge = (40 * w + Math.round(w * 0.46)) * 4;
+  assert.ok(rgba[edge] < 40, "the source post is dark");
+  assert.ok(plate[edge] > 150, `plate should be light behind the post edge, got ${plate[edge]}`);
+  // far pixels stay (nearly) as they were, and alpha is opaque
+  const farPx = (40 * w + 10) * 4;
+  assert.ok(Math.abs(plate[farPx] - rgba[farPx]) < 40);
+  assert.equal(plate[farPx + 3], 255);
+  // far from any edge a near surface keeps its own colour
+  const bigW = 400;
+  const big = plateFixture(bigW, 60);
+  const bp = buildBackground(big.rgba, big.raw, bigW, 60);
+  const inside = (45 * bigW + Math.round(bigW * 0.525)) * 4;
+  assert.ok(bp[inside] < 120, "deep inside a wide object the plate is still near its own colour");
+  assert.ok(backgroundRadius(w, h) >= 3);
+});
+
+test("updateBackground matches a full rebuild for every pixel it writes", () => {
+  const w = 160;
+  const h = 100;
+  const { rgba, raw } = plateFixture(w, h);
+  const plate = buildBackground(rgba, raw, w, h);
+  // move the post edge a little, as a brush stroke would
+  const rect = { x0: 70, y0: 30, x1: 90, y1: 50 };
+  for (let y = rect.y0; y < rect.y1; y++) for (let x = rect.x0; x < rect.x1; x++) raw[y * w + x] = 230;
+  const wrote = updateBackground(rgba, raw, plate, w, h, rect);
+  assert.ok(wrote);
+  const full = buildBackground(rgba, raw, w, h);
+  const r = wrote as { x0: number; y0: number; x1: number; y1: number };
+  for (let py = r.y0; py < r.y1; py++) {
+    for (let px = r.x0; px < r.x1; px++) {
+      const k: number = (py * w + px) * 4;
+      assert.deepEqual([plate[k], plate[k + 1], plate[k + 2]], [full[k], full[k + 1], full[k + 2]]);
+    }
+  }
+  assert.ok(backgroundSupport(w, h) > backgroundRadius(w, h));
+});
+
+test("the shipped forest depth map is a grey PNG of the expected size and range", () => {
+  const png = fs.readFileSync(new URL("../public/lab/depth-photo/forest-road-depth.png", import.meta.url));
+  assert.equal(png.subarray(1, 4).toString("latin1"), "PNG");
+  const width = png.readUInt32BE(16);
+  const height = png.readUInt32BE(20);
+  assert.equal(width, 1200);
+  assert.equal(height, 800);
+  assert.equal(png[24], 8, "8-bit");
+  assert.equal(png[25], 0, "greyscale");
+  assert.ok(fs.statSync(new URL("../public/lab/depth-photo/forest-road.jpg", import.meta.url)).size > 100_000);
+});
+
+test("depthBytesFromRgba takes the red channel", () => {
+  const out = depthBytesFromRgba([10, 1, 1, 255, 200, 2, 2, 255, 0, 0, 0, 255], 3, 1);
+  assert.deepEqual(Array.from(out), [10, 200, 0]);
+});
+
+test("water depth is an exact ground plane: linear in screen row, invertible, monotonic", () => {
+  assert.ok(Math.abs(waterDepth(SHORE_Y) - WATER_FAR) < 1e-9);
+  assert.ok(Math.abs(waterDepth(SCENE_H) - WATER_NEAR) < 1e-9);
+  const d1 = waterDepth(700) - waterDepth(650);
+  const d2 = waterDepth(950) - waterDepth(900);
+  assert.ok(Math.abs(d1 - d2) < 1e-9, "equal row steps give equal depth steps");
+  for (const d of [0.31, 0.5, 0.79]) assert.ok(Math.abs(waterDepth(waterRowForDepth(d)) - d) < 1e-9);
+});
+
+test("each sample mountain range sits in front of the last and meets the water without a step", () => {
+  assert.ok(RANGES.every((r, i) => i === 0 || r.d > RANGES[i - 1].d));
+  const last = RANGES.length - 1;
+  assert.ok(Math.abs(rangeDepth(last, 1) - WATER_FAR) < 0.01, "nearest range ends at the water's depth");
+});
+
+test("ridge lines are deterministic, finite and stay inside the frame above the shore", () => {
+  const a = buildRidges(new Noise(2718));
+  const b = buildRidges(new Noise(2718));
+  assert.equal(a.length, RANGES.length);
+  for (let i = 0; i < a.length; i++) {
+    assert.deepEqual(a[i], b[i]);
+    for (const y of a[i]) {
+      assert.ok(Number.isFinite(y));
+      assert.ok(y > 0 && y <= SHORE_Y + 4, `ridge ${i} y=${y}`);
+    }
+  }
+});
+
+test("depthGrid averages a float depth buffer into bytes", () => {
+  const dep = new Float32Array(16).fill(0.5);
+  dep[0] = 1;
+  const g = depthGrid(dep, 4, 4, 2, 2);
+  assert.equal(g.length, 4);
+  assert.equal(g[3], 128);
+  assert.ok(g[0] > 128);
+});
+
+test("rolloff is the identity below the knee and never exceeds 1", () => {
+  assert.equal(rolloff(0.5), 0.5);
+  assert.ok(rolloff(1) < 1 && rolloff(1) > 0.72);
+  assert.ok(rolloff(50) <= 1);
+  assert.ok(rolloff(2) > rolloff(1));
+});
+
+test("buildEmbedHtml carries an optional background plate and still refuses a bad one", () => {
+  const withBack = buildEmbedHtml({ ...baseOptions(), backUrl: JPG });
+  const cfg = JSON.parse(withBack.match(/window\.__DEPTH_PHOTO__ = (\{.*\});<\/script>/)![1]);
+  assert.equal(cfg.back, JPG);
+  const without = buildEmbedHtml(baseOptions());
+  assert.equal(JSON.parse(without.match(/window\.__DEPTH_PHOTO__ = (\{.*\});<\/script>/)![1]).back, null);
+  assert.throws(() => buildEmbedHtml({ ...baseOptions(), backUrl: "https://example.com/x.jpg" }));
+});

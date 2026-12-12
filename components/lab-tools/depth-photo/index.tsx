@@ -61,11 +61,14 @@ interface EmbedState {
 
 const SAMPLE_META: PictureMeta = {
   kind: "sample",
-  name: "Dusk over the lake",
+  sampleId: "forest",
+  depthNote: "Depth modelled by hand",
+  credit: "Photo: Forest road Slavné 2017, Wikimedia Commons, public domain.",
+  name: "Forest road in snow",
   w: 1600,
-  h: 1000,
+  h: 1066,
   srcW: 1600,
-  srcH: 1000,
+  srcH: 1066,
 };
 
 const kb = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`);
@@ -267,9 +270,11 @@ export default function DepthPhoto() {
       <div className="dp-chips dp-chips--tl">
         <span className="dp-chip dp-chip--name">{picture.name}</span>
         <span className="dp-chip dp-chip--note" data-kind={picture.kind}>
-          {isPhoto ? "Depth estimated, approximate" : "Depth painted in code"}
+          {isPhoto ? "Depth estimated, approximate" : (picture.depthNote ?? "Depth built in code")}
         </span>
       </div>
+
+      {picture.credit ? <p className="dp-credit">{picture.credit}</p> : null}
 
       <div className="dp-chips dp-chips--br" aria-hidden="true">
         <span className="dp-chip dp-chip--quiet" ref={scaleRef} />
@@ -287,7 +292,7 @@ export default function DepthPhoto() {
       <div ref={pingRef} className="dp-ping" aria-hidden="true" />
 
       <div className="dp-veil" aria-hidden={ready}>
-        <span>Painting the scene</span>
+        <span>Opening the picture</span>
       </div>
       <div className="dp-dropmask" aria-hidden="true">
         <strong>Drop to look inside</strong>
@@ -313,9 +318,14 @@ export default function DepthPhoto() {
           title="Drop or paste a photo"
           hint="JPG, PNG or WebP. Large files are scaled to 1600 px."
         />
-        {isPhoto ? (
-          <Button variant="quiet" onClick={() => ctl.current?.loadSample()}>
-            Back to the sample scene
+        {isPhoto || picture.sampleId === "lake" ? (
+          <Button variant="quiet" onClick={() => ctl.current?.loadSample("forest")}>
+            Back to the forest road
+          </Button>
+        ) : null}
+        {isPhoto || picture.sampleId === "forest" ? (
+          <Button variant="quiet" onClick={() => ctl.current?.loadSample("lake")}>
+            Try the lake, painted in code
           </Button>
         ) : null}
         <p
@@ -324,7 +334,7 @@ export default function DepthPhoto() {
           role={status.tone === "error" ? "alert" : "status"}
           aria-live="polite"
         >
-          {status.text || "The sample's depth was painted in code, so it is exact."}
+          {status.text || "The depth of this sample is modelled by hand. Paint over it with the brush."}
         </p>
       </Group>
 
@@ -506,8 +516,9 @@ export default function DepthPhoto() {
       footer={
         <div className="dp-how">
           <p>
-            <strong>Depth map.</strong> Each pixel gets a distance from 0 to 255. The sample was painted
-            with its map. For a photo, the map is estimated and then yours to correct with the brush.
+            <strong>Depth map.</strong> Each pixel gets a distance from 0 to 255. The forest road&rsquo;s map
+            is a model of the place: a ground plane, walls of trees and a few shapes placed by hand.
+            For your own photo, the map is estimated and then yours to correct with the brush.
           </p>
           <p>
             <strong>Parallax.</strong> A ray steps through the depth map until it meets the surface, so
