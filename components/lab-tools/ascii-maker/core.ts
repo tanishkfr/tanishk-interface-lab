@@ -6,7 +6,7 @@
 export type Mode = "ascii" | "dot" | "halftone" | "dither" | "braille";
 export type DitherKind = "floyd" | "bayer" | "atkinson";
 export type ColorMode = "mono" | "color" | "duotone";
-export type RampId = "classic" | "blocks" | "binary" | "dense" | "custom";
+export type RampId = "classic" | "fine" | "blocks" | "binary" | "dense" | "custom";
 export type RGB = readonly [number, number, number];
 
 export const MODES: readonly { value: Mode; label: string }[] = [
@@ -19,6 +19,8 @@ export const MODES: readonly { value: Mode; label: string }[] = [
 
 export const RAMPS: readonly { value: RampId; label: string; ramp: string }[] = [
   { value: "classic", label: "Classic", ramp: " .:-=+*#%@" },
+  // 15 steps with an even visual weight, so fine cells read as shading, not noise.
+  { value: "fine", label: "Fine", ramp: " .,:;i1tfLCG08@" },
   { value: "blocks", label: "Blocks", ramp: " ░▒▓█" },
   { value: "binary", label: "Binary", ramp: " █" },
   {

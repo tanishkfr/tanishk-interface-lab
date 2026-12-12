@@ -81,21 +81,21 @@ export default function Piece() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const [mode, setMode] = useState<Mode>("ascii");
-  const [colorMode, setColorMode] = useState<ColorMode>("mono");
-  const [rampId, setRampId] = useState<RampId>("classic");
+  const [colorMode, setColorMode] = useState<ColorMode>("duotone");
+  const [rampId, setRampId] = useState<RampId>("fine");
   const [customRamp, setCustomRamp] = useState(" .:-=+*#%@");
   const [dither, setDither] = useState<DitherKind>("bayer");
   const [fontId, setFontId] = useState<FontId>("site");
   const [contrast, setContrast] = useState(1.12);
-  const [gamma, setGamma] = useState(1);
-  const [edge, setEdge] = useState(0.24);
+  const [gamma, setGamma] = useState(1.3);
+  const [edge, setEdge] = useState(0.1);
   const [threshold, setThreshold] = useState(0.5);
   const [invert, setInvert] = useState(false);
-  const [ink, setInk] = useState("#f2f2ef");
+  const [ink, setInk] = useState("#f6eedd");
   const [paper, setPaper] = useState("#0d0d10");
-  const [accent, setAccent] = useState("#ff795b");
+  const [accent, setAccent] = useState("#6a4c47");
   const [accentHighlights, setAccentHighlights] = useState(true);
-  const [cellSize, setCellSize] = useState(9);
+  const [cellSize, setCellSize] = useState(5);
   const [lensOn, setLensOn] = useState(true);
   const [lensStrength, setLensStrength] = useState(0.55);
   const [paused, setPaused] = useState(false);

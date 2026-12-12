@@ -420,3 +420,76 @@ test("text export keeps the grid and ends with a newline", () => {
   assert.equal(lines.length, 3);
   for (const line of lines) assert.equal(line.length, 5);
 });
+
+/* ── procedural sample ── */
+
+test("the sample frame has a full tonal range, is finite and moves slowly", async () => {
+  // Minimal canvas stubs: the sample only needs ImageData, a scratch canvas and drawImage.
+  let captured: { width: number; height: number; data: Uint8ClampedArray } | null = null;
+  const g = globalThis as unknown as Record<string, unknown>;
+  const saved = { ImageData: g.ImageData, document: g.document };
+  g.ImageData = class {
+    width: number;
+    height: number;
+    data: Uint8ClampedArray;
+    constructor(width: number, height: number) {
+      this.width = width;
+      this.height = height;
+      this.data = new Uint8ClampedArray(width * height * 4);
+    }
+  };
+  g.document = {
+    createElement: () => ({
+      width: 0,
+      height: 0,
+      getContext: () => ({
+        putImageData: (img: { width: number; height: number; data: Uint8ClampedArray }) => {
+          captured = { width: img.width, height: img.height, data: Uint8ClampedArray.from(img.data) };
+        },
+      }),
+    }),
+  };
+  try {
+    const { createSample } = await import("../components/lab-tools/ascii-maker/sample.ts");
+    const sample = createSample();
+    const ctx = { drawImage() {}, imageSmoothingEnabled: true } as unknown as CanvasRenderingContext2D;
+    const lumOf = (c: { data: Uint8ClampedArray }) => {
+      const out: number[] = [];
+      for (let i = 0; i < c.data.length; i += 4) {
+        out.push((0.2126 * c.data[i] + 0.7152 * c.data[i + 1] + 0.0722 * c.data[i + 2]) / 255);
+      }
+      return out.sort((a, b) => a - b);
+    };
+
+    sample.draw(ctx, 900, 600, 0);
+    const first = captured as unknown as { width: number; height: number; data: Uint8ClampedArray };
+    assert.ok(first, "the sample paints into its scratch canvas");
+    assert.ok(first.width <= 300, "wide stages are rendered small and upscaled");
+    const lum = lumOf(first);
+    const at = (q: number) => lum[Math.floor(q * (lum.length - 1))];
+    assert.ok(at(0.1) < 0.08, "deep blacks");
+    assert.ok(at(0.5) > 0.03 && at(0.5) < 0.5, "a dark but not empty midpoint");
+    assert.ok(at(0.99) > 0.7, "bright highlights");
+    assert.ok(lum.every((v) => Number.isFinite(v)));
+    for (let i = 3; i < first.data.length; i += 4) assert.equal(first.data[i], 255);
+
+    // A tall phone stage stays inside the pixel budget.
+    sample.draw(ctx, 330, 540, 0);
+    const tall = captured as unknown as { width: number; height: number };
+    assert.ok(tall.width * tall.height <= 66_500);
+
+    // Slow motion: half a second later the frame has changed, but not much.
+    sample.draw(ctx, 900, 600, 0);
+    const a = Uint8ClampedArray.from((captured as unknown as { data: Uint8ClampedArray }).data);
+    sample.draw(ctx, 900, 600, 0.5);
+    const b = (captured as unknown as { data: Uint8ClampedArray }).data;
+    let diff = 0;
+    for (let i = 0; i < a.length; i += 4) diff += Math.abs(a[i + 1] - b[i + 1]);
+    const mean = diff / (a.length / 4) / 255;
+    assert.ok(mean > 0.0003, "the sample is alive");
+    assert.ok(mean < 0.05, "the sample drifts, it does not flicker");
+  } finally {
+    g.ImageData = saved.ImageData;
+    g.document = saved.document;
+  }
+});
