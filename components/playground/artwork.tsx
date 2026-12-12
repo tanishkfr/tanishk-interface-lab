@@ -39,15 +39,53 @@ export function VectorArtwork({
  * Card art for the catalog. Each experiment and tool has a captured still at
  * public/previews/<slug>.jpg (made by scripts/capture-previews.mjs).
  */
-export function ProjectArtwork({ slug }: { slug: string }) {
+export const PASTEL: Record<string, string> = {
+  "exploded-view": "#d6dce8",
+  "ascii-maker": "#e6ebb4",
+  "thought-matrix": "#f1e2cf",
+  "data-sculpt": "#f1d8c8",
+  "liquid-glass": "#cfe0f5",
+  ink: "#d9d3ef",
+  "particle-portrait": "#f5d7cf",
+  "audio-terrain": "#dcd4f2",
+  "kinetic-type": "#f9c8b6",
+  "scroll-theater": "#d3e8df",
+  "depth-photo": "#cfe3cc",
+  "motion-bench": "#f3e2b6",
+  "gradient-studio": "#f6d3dd",
+  "type-lab": "#ece6d2",
+  "palette-forge": "#cde3f0",
+  "mockup-stage": "#e3dccd",
+  "surface-lab": "#dfe5dc",
+};
+
+/** A pastel ground with the piece's own stage framed in a cream device card. */
+export function ProjectArtwork({
+  slug,
+  name,
+  kind,
+}: {
+  slug: string;
+  name: string;
+  kind: string;
+}) {
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      className="project-art-image"
-      src={`/previews/${slug}.jpg`}
-      alt=""
-      loading="lazy"
-      decoding="async"
-    />
+    <div className="project-frame">
+      <div className="project-frame-bar">
+        <span>
+          <i aria-hidden="true" />
+          {name}
+        </span>
+        <span>{kind}</span>
+      </div>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        className="project-art-image"
+        src={`/previews/${slug}.jpg`}
+        alt=""
+        loading="lazy"
+        decoding="async"
+      />
+    </div>
   );
 }

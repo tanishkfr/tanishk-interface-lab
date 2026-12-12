@@ -9,7 +9,7 @@ import {
   type Project,
 } from "@/lib/playground/projects";
 import { Icon } from "./icons";
-import { ProjectArtwork } from "./artwork";
+import { ProjectArtwork, PASTEL } from "./artwork";
 type ComponentEntry = {
   slug: string;
   name: string;
@@ -104,9 +104,9 @@ export function ProjectCard({
       className={`exhibit exhibit--${project.slug}`}
     >
       <Link href={`/play/${project.slug}`} className="exhibit-link">
-        <div className="exhibit-art" style={{ background: project.color }}>
+        <div className="exhibit-art" style={{ background: PASTEL[project.slug] ?? project.color }}>
           <span className="exhibit-medium">{project.medium}</span>
-          <ProjectArtwork slug={project.slug} />
+          <ProjectArtwork slug={project.slug} name={project.name} kind={project.category} />
           <span className="exhibit-open">
             <Icon />
             <span className="sr-only">Open {project.name}</span>
