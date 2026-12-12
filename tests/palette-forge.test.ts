@@ -36,7 +36,20 @@ import {
   seedColor,
   singleColor,
 } from "../components/lab-tools/palette-forge/palette.ts";
-import { createSampleImage, tileImage } from "../components/lab-tools/palette-forge/sample.ts";
+import { SAMPLE_IMAGES, createSampleImage, tileImage } from "../components/lab-tools/palette-forge/sample.ts";
+import {
+  PLANE_CMAX,
+  clippedCount,
+  formatLc,
+  formatRatio,
+  gamutEdge,
+  hueDelta,
+  hueOfHex,
+  lchText,
+  lerpHue,
+  levelOf,
+  planePoint,
+} from "../components/lab-tools/palette-forge/view.ts";
 import {
   cssVariables,
   swatchesSvg,
@@ -199,7 +212,7 @@ test("nearest accessible step finds a passing neighbour", () => {
 });
 
 test("extraction is deterministic, distinct and sized 5–8", () => {
-  const image = createSampleImage(360, 280, "bloom");
+  const image = createSampleImage(360, 280, "alpenglow");
   const a = extractPalette(image, 7);
   const b = extractPalette(image, 7);
   assert.equal(a.colors.length, 7);
@@ -222,7 +235,7 @@ test("extraction is deterministic, distinct and sized 5–8", () => {
 });
 
 test("extraction keeps 4MP images under 300 ms", () => {
-  const image = tileImage(createSampleImage(1000, 1000, "dusk"), 2);
+  const image = tileImage(createSampleImage(1000, 1000, "lagoon"), 2);
   assert.equal(image.width * image.height, 4_000_000);
   const started = performance.now();
   const result = extractPalette(image, 7);
@@ -231,15 +244,35 @@ test("extraction keeps 4MP images under 300 ms", () => {
   assert.ok(total < 300, `extraction took ${total.toFixed(1)} ms`);
 });
 
-test("samples read the actual colours of the generated poster", () => {
-  const image = createSampleImage(400, 300, "bloom");
-  const ivory = sampleImagePoint(image, 0.29, 0.26);
-  close(hexToOklch(ivory.hex).c, hexToOklch("#f1efe5").c, 0.03);
+test("samples read the actual colours of the generated scenes", () => {
+  const image = createSampleImage(400, 300, "alpenglow");
+  const sun = sampleImagePoint(image, 0.64, 0.52);
+  assert.ok(sun.oklch.l > 0.88, `sun lightness ${sun.oklch.l}`);
+  const sky = sampleImagePoint(image, 0.5, 0.05);
+  assert.ok(sky.oklch.l < 0.35, `zenith lightness ${sky.oklch.l}`);
   const corner = sampleImagePoint(image, 0.02, 0.98);
   assert.ok(corner.oklch.l < 0.6);
-  const names = nameColors([ivory.oklch]);
+  const names = nameColors([sun.oklch]);
   assert.equal(names.length, 1);
   assert.ok(names[0].length > 2);
+});
+
+test("every sample is deterministic, opaque and has real tonal range", () => {
+  for (const sample of SAMPLE_IMAGES) {
+    const a = createSampleImage(160, 120, sample.id);
+    const b = createSampleImage(160, 120, sample.id);
+    assert.deepEqual(a.data, b.data, `${sample.id} differs between runs`);
+    let min = 1;
+    let max = 0;
+    for (let i = 0; i < a.data.length; i += 4) {
+      assert.equal(a.data[i + 3], 255);
+      const l = (a.data[i] * 0.3 + a.data[i + 1] * 0.59 + a.data[i + 2] * 0.11) / 255;
+      if (l < min) min = l;
+      if (l > max) max = l;
+    }
+    assert.ok(max - min > 0.5, `${sample.id} tonal range ${(max - min).toFixed(2)}`);
+    assert.equal(extractPalette(a, 6).colors.length, 6);
+  }
 });
 
 test("harmony rules rotate hue in OKLCH", () => {
@@ -336,4 +369,50 @@ test("naming and formatting stay readable", () => {
     { l: 0.5, c: 0.1, h: 35 },
     { l: 0.6, c: 0.1, h: 38 },
   ]), ["Coral", "Coral 2"]);
+});
+
+test("contrast levels map to the strongest passing tier", () => {
+  assert.equal(levelOf(wcagLevels(21)), "aaa");
+  assert.equal(levelOf(wcagLevels(5)), "aa");
+  assert.equal(levelOf(wcagLevels(3.4)), "large");
+  assert.equal(levelOf(wcagLevels(1.2)), "fail");
+  assert.equal(formatRatio(4.5), "4.50");
+  assert.equal(formatRatio(19.2345), "19.2");
+  assert.equal(formatLc(75.4), "+75");
+  assert.equal(formatLc(-62.2), "-62");
+});
+
+test("L/C/H text hides the hue of neutrals", () => {
+  const vivid = lchText(hexToOklch("#ff795b"));
+  assert.ok(Number(vivid.h) > 20 && Number(vivid.h) < 45);
+  assert.equal(lchText(hexToOklch("#808080")).h, "—");
+  assert.equal(hueOfHex("#808080", 123), 123);
+  close(hueOfHex("#ff795b", 0), hexToOklch("#ff795b").h, 1e-9);
+});
+
+test("plane geometry maps L and C into the plot box and rounds for hydration", () => {
+  const box = { width: 320, height: 260, padL: 30, padR: 10, padT: 10, padB: 30 };
+  assert.deepEqual(planePoint(1, 0, box), { x: 30, y: 10 });
+  assert.deepEqual(planePoint(0, PLANE_CMAX, box), { x: 310, y: 230 });
+  const mid = planePoint(0.5, 0.1234567, box);
+  assert.equal(mid.x, Math.round(mid.x * 100) / 100);
+  assert.equal(mid.y, 120);
+});
+
+test("gamut edge is closed at the ends and widest in the middle", () => {
+  const edge = gamutEdge(30, 40);
+  assert.equal(edge.length, 41);
+  assert.equal(edge[0].c, 0);
+  assert.equal(edge[40].c, 0);
+  const peak = Math.max(...edge.map((p) => p.c));
+  assert.ok(peak > 0.2 && peak <= PLANE_CMAX);
+  for (const p of edge) assert.ok(isInGamut({ l: p.l, c: p.c, h: 30 }, 1e-4));
+});
+
+test("hue interpolation takes the short way round", () => {
+  assert.equal(hueDelta(350, 10), 20);
+  assert.equal(hueDelta(10, 350), -20);
+  close(lerpHue(350, 10, 0.5), 0, 1e-9);
+  close(lerpHue(90, 180, 0.5), 135, 1e-9);
+  assert.equal(clippedCount([{ clipped: true }, { clipped: false }, { clipped: true }]), 2);
 });

@@ -8,6 +8,7 @@ import {
   useState,
   type CSSProperties,
   type KeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import {
@@ -24,19 +25,30 @@ import {
   copyText,
   downloadText,
   loadImageFile,
+  useReducedMotion,
   useToast,
 } from "@/components/lab-kit";
 import "./palette-forge.css";
 import {
   clamp,
-  contrastRatio,
-  formatLchParts,
   formatOklch,
   hexToOklch,
   normalizeHex,
   oklchToHex,
   pickTextOn,
 } from "./color.ts";
+import { GamutPlane } from "./plane.tsx";
+import { ThemedPreview, demoTheme, type NamedRamp } from "./preview.tsx";
+import {
+  LEVEL_LABEL,
+  LEVEL_SHORT,
+  clippedCount,
+  formatLc,
+  formatRatio,
+  hueOfHex,
+  lchText,
+  levelOf,
+} from "./view.ts";
 import {
   HARMONY_RULES,
   extractPalette,
@@ -56,10 +68,8 @@ import {
   generateRamp,
   nearestAccessibleStep,
   profilePositionForLightness,
-  readableStep,
   type ChromaCurve,
   type LightnessCurve,
-  type Ramp,
 } from "./ramp.ts";
 import { SAMPLE_IMAGES, createSampleImage, type SampleId } from "./sample.ts";
 import {
@@ -72,8 +82,7 @@ import {
 import { ChromaCurveEditor, LightnessCurveEditor } from "./curves.tsx";
 
 type SourceMode = "image" | "colour" | "harmony";
-type PreviewMode = "light" | "dark";
-type NamedRamp = Ramp & { name: string };
+type PreviewView = "split" | "light" | "dark";
 
 const SAMPLE_WIDTH = 512;
 const SAMPLE_HEIGHT = 384;
@@ -97,7 +106,8 @@ function mostChromatic(entries: PaletteEntry[]): number {
   let best = 0;
   let score = -1;
   entries.forEach((entry, i) => {
-    const value = entry.oklch.c * 0.7 + entry.share * 0.3;
+    // Favour vivid, mid-light colours: they make the most useful default ramp.
+    const value = entry.oklch.c * (1.1 - Math.abs(entry.oklch.l - 0.68)) + entry.share * 0.08;
     if (value > score) {
       score = value;
       best = i;
@@ -111,75 +121,6 @@ function defaultSelection(mode: SourceMode, entries: PaletteEntry[]): number {
   if (mode === "harmony") return Math.min(3, entries.length - 1);
   if (mode === "colour") return 0;
   return mostChromatic(entries);
-}
-
-type DemoTheme = {
-  surface: string;
-  card: string;
-  ink: string;
-  muted: string;
-  accent: string;
-  onAccent: string;
-  badgeBg: string;
-  badgeInk: string;
-  line: string;
-  bars: string[];
-  artFrom: string;
-  artTo: string;
-};
-
-function demoTheme(
-  ramp: NamedRamp,
-  mode: PreviewMode,
-  accentIndex: number,
-): DemoTheme {
-  const sorted = [...ramp.steps].sort((a, b) => a.oklch.l - b.oklch.l);
-  const accent = ramp.steps[Math.min(accentIndex, ramp.steps.length - 1)];
-  const onAccent = pickTextOn(accent.hex);
-  const bars = [sorted[3], sorted[5], sorted[7], sorted[9]].map((s) => s.hex);
-  const artFrom = sorted[6].hex;
-  const artTo = sorted[3].hex;
-
-  if (mode === "light") {
-    const card = "#ffffff";
-    const surface = sorted[10].hex;
-    const ink = readableStep(ramp, surface, 14).step.hex;
-    const muted = readableStep(ramp, surface, 5.4).step.hex;
-    const badgeBg = sorted[9].hex;
-    return {
-      surface,
-      card,
-      ink,
-      muted,
-      accent: accent.hex,
-      onAccent,
-      badgeBg,
-      badgeInk: pickTextOn(badgeBg),
-      line: sorted[8].hex,
-      bars,
-      artFrom,
-      artTo,
-    };
-  }
-  const card = sorted[1].hex;
-  const surface = sorted[0].hex;
-  const ink = readableStep(ramp, card, 14).step.hex;
-  const muted = readableStep(ramp, card, 5.4).step.hex;
-  const badgeBg = sorted[2].hex;
-  return {
-    surface,
-    card,
-    ink,
-    muted,
-    accent: accent.hex,
-    onAccent,
-    badgeBg,
-    badgeInk: pickTextOn(badgeBg),
-    line: sorted[2].hex,
-    bars: [sorted[4], sorted[6], sorted[8], sorted[10]].map((s) => s.hex),
-    artFrom,
-    artTo,
-  };
 }
 
 function HexField({
@@ -240,13 +181,13 @@ function HexField({
 
 export default function PaletteForge() {
   const initial = useMemo(() => {
-    const raster = createSampleImage(SAMPLE_WIDTH, SAMPLE_HEIGHT, "bloom");
+    const raster = createSampleImage(SAMPLE_WIDTH, SAMPLE_HEIGHT, "alpenglow");
     return { raster, extraction: extractPalette(raster, 7) };
   }, []);
 
   const [image, setImage] = useState<RasterImage>(initial.raster);
-  const [imageLabel, setImageLabel] = useState("Bloom sample");
-  const [sampleId, setSampleId] = useState<SampleId>("bloom");
+  const [imageLabel, setImageLabel] = useState("Alpenglow sample");
+  const [sampleId, setSampleId] = useState<SampleId>("alpenglow");
   const [extracted, setExtracted] = useState<PaletteEntry[]>(
     initial.extraction.colors,
   );
@@ -254,18 +195,25 @@ export default function PaletteForge() {
   const [baseHex, setBaseHex] = useState("#5834d7");
   const [rule, setRule] = useState<HarmonyRule>("analogous");
   const [swatchCount, setSwatchCount] = useState(7);
-  const [selected, setSelected] = useState(0);
-  const [accent, setAccent] = useState(7);
+  const [selected, setSelected] = useState(() =>
+    defaultSelection("image", initial.extraction.colors),
+  );
+  const [accent, setAccent] = useState(5);
   const [lightness, setLightness] = useState<LightnessCurve>(DEFAULT_LIGHTNESS);
   const [chroma, setChroma] = useState<ChromaCurve>(DEFAULT_CHROMA);
   const [invert, setInvert] = useState(false);
-  const [background, setBackground] = useState("#5834d7");
-  const [previewMode, setPreviewMode] = useState<PreviewMode>("light");
+  const [background, setBackground] = useState("#ffffff");
+  const [inspectOpen, setInspectOpen] = useState(false);
+  const [previewView, setPreviewView] = useState<PreviewView>("split");
+  const reduced = useReducedMotion();
   const [toast, say] = useToast();
   const seedRef = useRef(2);
   const sourceRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const dragRef = useRef<number | null>(null);
+  const offscreenRef = useRef<HTMLCanvasElement | null>(null);
+  const loupeRef = useRef<HTMLCanvasElement | null>(null);
+  const [dragging, setDragging] = useState<number | null>(null);
   const view = useMemo(
     () => containRect(image.width, image.height),
     [image],
@@ -302,7 +250,6 @@ export default function PaletteForge() {
   const suggestion = nearestAccessibleStep(ramp, background, accentStepIndex);
   const baseT = profilePositionForLightness(lightness, ramp.baseOklch.l);
   const apex = clamp(baseT + chroma.shift, 0.04, 0.96);
-  const demo = demoTheme(ramp, previewMode, accentStepIndex);
 
   const exportEntries: RampExport[] = ramps.map((entry) => ({
     name: entry.name,
@@ -326,6 +273,7 @@ export default function PaletteForge() {
     offscreen.height = image.height;
     const offscreenCtx = offscreen.getContext("2d");
     if (!offscreenCtx) return;
+    offscreenRef.current = offscreen;
     const pixels = new Uint8ClampedArray(image.data.length);
     pixels.set(image.data);
     offscreenCtx.putImageData(
@@ -462,6 +410,34 @@ export default function PaletteForge() {
     return () => window.removeEventListener("paste", onPaste);
   }, [ingestFile]);
 
+  // Magnifier: redraw a 15-pixel window around the dragged point, unsmoothed so
+  // the individual source pixels read as a crisp grid.
+  const dragEntry = dragging !== null ? palette[dragging] : undefined;
+  useEffect(() => {
+    const canvas = loupeRef.current;
+    const source = offscreenRef.current;
+    if (!canvas || !source || !dragEntry) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const span = 15;
+    const px = dragEntry.x * image.width;
+    const py = dragEntry.y * image.height;
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = "#08080b";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(
+      source,
+      px - span / 2,
+      py - span / 2,
+      span,
+      span,
+      0,
+      0,
+      canvas.width,
+      canvas.height,
+    );
+  }, [dragEntry, image]);
+
   const changeCount = (next: number) => {
     setSwatchCount(next);
     if (mode === "image") {
@@ -540,432 +516,602 @@ export default function PaletteForge() {
     );
   };
 
-  const demoStyle = {
-    "--pf-demo-surface": demo.surface,
-    "--pf-demo-card": demo.card,
-    "--pf-demo-ink": demo.ink,
-    "--pf-demo-muted": demo.muted,
-    "--pf-demo-line": demo.line,
-    "--pf-demo-accent": demo.accent,
-    "--pf-demo-on-accent": demo.onAccent,
-    "--pf-demo-badge": demo.badgeBg,
-    "--pf-demo-on-badge": demo.badgeInk,
-  } as CSSProperties;
+  const sourceLabel =
+    mode === "image"
+      ? imageLabel
+      : mode === "colour"
+        ? "Single colour"
+        : `Harmony · ${ruleLabel}`;
+  const statLabel =
+    mode === "image"
+      ? `OKLab k-means · ${palette.length} swatches`
+      : mode === "colour"
+        ? "One hue · 11 steps"
+        : `${palette.length} hues · 11 steps each`;
+  const bgLevel = levelOf(accentCell.onBg.levels);
+  const clipped = clippedCount(ramp.steps);
+  const planeHue = hueOfHex(ramp.baseHex, ramp.baseOklch.h);
+
+  const pickFromRow = (
+    event: ReactMouseEvent<HTMLButtonElement>,
+    index: number,
+  ) => {
+    setSelected(index);
+    if (event.detail === 0) return;
+    const cells = event.currentTarget.querySelector(".pf-row-cells");
+    if (!cells) return;
+    const rect = cells.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right) return;
+    const step = Math.floor(((event.clientX - rect.left) / rect.width) * 11);
+    setAccent(clamp(step, 0, 10));
+  };
+
+  const copyHex = async (hex: string) => {
+    if (await copyText(hex.toUpperCase())) say(`Copied ${hex.toUpperCase()}`);
+    else say("Copy was blocked by the browser");
+  };
+
+  const selX = selectedEntry
+    ? clamp(view.x + selectedEntry.x * view.w, 0.03, 0.97)
+    : 0.5;
+  const selY = selectedEntry
+    ? clamp(view.y + selectedEntry.y * view.h, 0.04, 0.96)
+    : 0.5;
+  const loupeSide = selY > 0.5 ? "above" : "below";
+  const chipSide =
+    dragging !== null
+      ? loupeSide === "above"
+        ? "below"
+        : "above"
+      : selY > 0.22
+        ? "above"
+        : "below";
+  const chipAlign = selX < 0.3 ? "start" : selX > 0.7 ? "end" : "center";
 
   const stage = (
     <div
       className="pf-stage"
+      data-reduced={reduced}
       style={{ ["--pf-tint" as string]: selectedEntry?.hex ?? ramp.baseHex }}
     >
-      <div className="pf-rail">
-        <span className="pf-rail-source" title={imageLabel}>
-          {mode === "image"
-            ? `${imageLabel} · drag a point to re-sample`
-            : mode === "colour"
-              ? "Single colour · one hue, eleven steps"
-              : "Harmony · hue rotations in OKLCH"}
-        </span>
-        <span className="pf-rail-stat" suppressHydrationWarning>
-          {mode === "image"
-            ? `OKLab k-means · ${palette.length} swatches`
-            : mode === "colour"
-              ? "Single hue · 11 steps"
-              : `${ruleLabel} · ${palette.length} colours`}
-        </span>
+      <header className="pf-bar">
+        <div className="pf-bar-id">
+          <span className="pf-bar-mark" aria-hidden="true" />
+          <span className="pf-bar-title" title={sourceLabel}>
+            {sourceLabel}
+          </span>
+        </div>
+        <div className="pf-bar-end">
+          <span className="pf-bar-stat" suppressHydrationWarning>
+            {statLabel}
+          </span>
+          <button type="button" className="pf-regen" onClick={generate}>
+            <svg viewBox="0 0 16 16" aria-hidden="true" width="14" height="14">
+              <path
+                d="M13.2 8A5.2 5.2 0 1 1 11.6 4.3M13.4 2.2v3.2H10.2"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            Generate
+          </button>
+        </div>
+      </header>
+
+      <section className="pf-hero" aria-label={`${ramp.name} ramp`}>
+        <div className="pf-hero-head">
+          <div className="pf-hero-id">
+            <h2 className="pf-hero-name" key={ramp.name}>
+              {ramp.name}
+            </h2>
+            <button
+              type="button"
+              className="pf-hexchip"
+              onClick={() => void copyHex(ramp.baseHex)}
+              aria-label={`Copy base colour ${ramp.baseHex.toUpperCase()}`}
+            >
+              <i style={{ background: ramp.baseHex }} aria-hidden="true" />
+              {ramp.baseHex.toUpperCase()}
+            </button>
+            <code className="pf-hero-oklch">{formatOklch(ramp.baseOklch)}</code>
+          </div>
+          <div className="pf-chips" role="group" aria-label="Palette colours">
+            {palette.map((entry, index) => (
+              <button
+                key={`chip-${entry.name}-${index}`}
+                type="button"
+                className="pf-chip"
+                aria-pressed={index === selectedIndex}
+                aria-label={`Colour ${index + 1}, ${entry.name} ${entry.hex.toUpperCase()}`}
+                title={entry.name}
+                onClick={() => setSelected(index)}
+                style={{ background: entry.hex, color: pickTextOn(entry.hex) }}
+              >
+                {index + 1}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="pf-cols" role="group" aria-label="Ramp steps">
+          {ramp.steps.map((step, index) => {
+            const cell = matrix[index];
+            const level = levelOf(cell.onBg.levels);
+            const lch = lchText(step.oklch);
+            return (
+              <button
+                key={step.step}
+                type="button"
+                className="pf-col"
+                style={
+                  {
+                    background: step.hex,
+                    color: pickTextOn(step.hex),
+                    "--i": index,
+                    "--col": step.hex,
+                    "--ink": pickTextOn(step.hex),
+                  } as CSSProperties
+                }
+                data-active={index === accentStepIndex}
+                data-base={index === ramp.baseIndex}
+                aria-pressed={index === accentStepIndex}
+                aria-label={`Step ${step.step}, ${step.hex.toUpperCase()}, lightness ${lch.l}, chroma ${lch.c}, hue ${lch.h}. ${cell.onBg.ratio.toFixed(2)} to 1 on ${background.toUpperCase()}, ${LEVEL_LABEL[level]}.`}
+                onClick={() => setAccent(index)}
+              >
+                <span className="pf-col-top">
+                  <span className="pf-col-num">{step.step}</span>
+                  {index === ramp.baseIndex ? (
+                    <span className="pf-col-base" title="Base colour sits here">
+                      <svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true">
+                        <path d="M5 .6 9.4 5 5 9.4.6 5Z" fill="currentColor" />
+                      </svg>
+                      <span className="pf-sr">Base colour</span>
+                    </span>
+                  ) : null}
+                </span>
+                <span className="pf-col-aa" aria-hidden="true">
+                  Aa
+                </span>
+                <span className="pf-col-data">
+                  <span className="pf-col-hex">{step.hex.slice(1)}</span>
+                  <span className="pf-col-lch">
+                    <span>
+                      <em>L</em> {lch.l}
+                    </span>
+                    <span>
+                      <em>C</em> {lch.c}
+                      {step.clipped ? "*" : ""}
+                    </span>
+                    <span>
+                      <em>H</em> {lch.h}
+                    </span>
+                  </span>
+                  <span className="pf-col-ratio">
+                    <b>{formatRatio(cell.onBg.ratio)}</b>
+                    <span className="pf-pill" data-level={level}>
+                      {LEVEL_SHORT[level]}
+                    </span>
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="pf-hero-foot">
+          <span className="pf-hero-read">
+            <strong>Step {accentStep.step}</strong>
+            <code>{accentStep.hex.toUpperCase()}</code>
+            <span>
+              {accentCell.onBg.ratio.toFixed(2)}:1 · {LEVEL_LABEL[bgLevel]} · Lc{" "}
+              {formatLc(accentCell.onBg.lc)}
+            </span>
+            <span className="pf-hero-base">
+              <svg viewBox="0 0 10 10" width="8" height="8" aria-hidden="true">
+                <path d="M5 .6 9.4 5 5 9.4.6 5Z" fill="currentColor" />
+              </svg>{" "}
+              Base at {ramp.steps[ramp.baseIndex].step}
+            </span>
+          </span>
+          <span className="pf-hero-key">
+            <span className="pf-hero-bg">
+            <span>Contrast on</span>
+            <i style={{ background: background }} aria-hidden="true" />
+            <code>{background.toUpperCase()}</code>
+            </span>
+            <span>
+              {clipped > 0
+                ? `* chroma reduced to fit sRGB on ${clipped} ${clipped === 1 ? "step" : "steps"}`
+                : "Every step sits inside sRGB"}
+            </span>
+          </span>
+        </div>
+      </section>
+
+      <div className="pf-poster" data-view={previewView}>
+        <section
+          className="pf-card pf-source-card"
+          aria-label={mode === "image" ? "Source image" : "Seed colour"}
+        >
+          <div className="pf-card-head">
+            <span>{mode === "image" ? "Source" : "Seed"}</span>
+            <span title={mode === "image" ? imageLabel : undefined}>
+              {mode === "image"
+                ? imageLabel
+                : mode === "colour"
+                  ? "One hue"
+                  : `${ruleLabel}`}
+            </span>
+          </div>
+          {mode === "image" ? (
+            <>
+              <div
+                className="pf-source"
+                ref={sourceRef}
+                data-dragging={dragging !== null}
+              >
+                <canvas
+                  ref={canvasRef}
+                  role="img"
+                  aria-label={`Source image: ${imageLabel}`}
+                />
+                <span className="pf-source-glaze" aria-hidden="true" />
+                {palette.map((entry, index) => (
+                  <button
+                    key={`${entry.name}-${index}`}
+                    type="button"
+                    className="pf-marker"
+                    data-active={index === selectedIndex}
+                    data-dragging={index === dragging}
+                    style={{
+                      left: `${clamp(view.x + entry.x * view.w, 0.03, 0.97) * 100}%`,
+                      top: `${clamp(view.y + entry.y * view.h, 0.04, 0.96) * 100}%`,
+                    }}
+                    aria-label={`Colour ${index + 1}, ${entry.name} ${entry.hex}. Drag or use arrow keys to re-sample.`}
+                    aria-pressed={index === selectedIndex}
+                    onClick={() => setSelected(index)}
+                    onPointerDown={(event) => {
+                      event.preventDefault();
+                      event.currentTarget.setPointerCapture(event.pointerId);
+                      dragRef.current = index;
+                      setDragging(index);
+                      setSelected(index);
+                    }}
+                    onPointerMove={(event) => markerMove(event, index)}
+                    onPointerUp={(event) => {
+                      if (dragRef.current === index) {
+                        dragRef.current = null;
+                        setDragging(null);
+                        event.currentTarget.releasePointerCapture(event.pointerId);
+                      }
+                    }}
+                    onLostPointerCapture={() => {
+                      if (dragRef.current === index) {
+                        dragRef.current = null;
+                        setDragging(null);
+                      }
+                    }}
+                    onKeyDown={(event) => markerKey(event, index)}
+                  >
+                    <span
+                      className="pf-ring"
+                      style={{ ["--pf-sample" as string]: entry.hex }}
+                    >
+                      <i />
+                    </span>
+                    <span className="pf-marker-n" aria-hidden="true">
+                      {index + 1}
+                    </span>
+                  </button>
+                ))}
+                {selectedEntry ? (
+                  <div
+                    className="pf-readout-chip"
+                    data-side={chipSide}
+                    data-align={chipAlign}
+                    style={{ left: `${selX * 100}%`, top: `${selY * 100}%` }}
+                    aria-hidden="true"
+                  >
+                    <i style={{ background: selectedEntry.hex }} />
+                    <b>{selectedEntry.hex.toUpperCase()}</b>
+                    <span>
+                      L {(selectedEntry.oklch.l * 100).toFixed(0)} · C{" "}
+                      {selectedEntry.oklch.c.toFixed(2)} · H{" "}
+                      {selectedEntry.oklch.h.toFixed(0)}
+                    </span>
+                  </div>
+                ) : null}
+                {dragging !== null && selectedEntry ? (
+                  <div
+                    className="pf-loupe"
+                    data-side={loupeSide}
+                    style={
+                      {
+                        "--lx": `${selX * 100}%`,
+                        top: `${selY * 100}%`,
+                      } as CSSProperties
+                    }
+                    aria-hidden="true"
+                  >
+                    <span className="pf-loupe-lens">
+                      <canvas ref={loupeRef} width={176} height={176} />
+                      <span className="pf-loupe-cross" />
+                    </span>
+                    <span className="pf-loupe-tag">
+                      <i style={{ background: selectedEntry.hex }} />
+                      <b>{selectedEntry.hex.toUpperCase()}</b>
+                    </span>
+                  </div>
+                ) : null}
+              </div>
+              <p className="pf-source-hint">
+                <span className="pf-source-key" aria-hidden="true" />
+                Drag a ring to re-sample. Arrow keys nudge it.
+              </p>
+            </>
+          ) : (
+            <div className="pf-seed">
+              <div
+                className="pf-seed-main"
+                style={{ background: baseHex, color: pickTextOn(baseHex) }}
+              >
+                <strong>{baseHex.toUpperCase()}</strong>
+                <span className="pf-seed-lch">
+                  L {(hexToOklch(baseHex).l * 100).toFixed(1)} · C{" "}
+                  {hexToOklch(baseHex).c.toFixed(3)} · H{" "}
+                  {hexToOklch(baseHex).h.toFixed(0)}
+                </span>
+              </div>
+              <div className="pf-seed-wheelrow">
+                <svg
+                  className="pf-wheel"
+                  viewBox="0 0 100 100"
+                  role="img"
+                  aria-label={`${ruleLabel} palette shown on a hue circle`}
+                >
+                  <circle cx="50" cy="50" r="40" className="pf-wheel-ring" />
+                  {Array.from({ length: 36 }, (_, i) => {
+                    const hue = i * 10;
+                    const angle = (hue * Math.PI) / 180;
+                    return (
+                      <line
+                        key={`tick-${hue}`}
+                        x1={50 + Math.cos(angle) * 30}
+                        y1={50 + Math.sin(angle) * 30}
+                        x2={50 + Math.cos(angle) * 35}
+                        y2={50 + Math.sin(angle) * 35}
+                        stroke={oklchToHex({ l: 0.74, c: 0.13, h: hue })}
+                        strokeWidth={2.2}
+                        strokeLinecap="round"
+                      />
+                    );
+                  })}
+                  {palette.map((entry, index) => {
+                    const angle = (entry.oklch.h * Math.PI) / 180;
+                    return (
+                      <circle
+                        key={`${entry.name}-${index}`}
+                        cx={50 + Math.cos(angle) * 40}
+                        cy={50 + Math.sin(angle) * 40}
+                        r={index === selectedIndex ? 5.6 : 3.6}
+                        fill={entry.hex}
+                        className="pf-wheel-dot"
+                      />
+                    );
+                  })}
+                  <circle cx="50" cy="50" r="4" fill={baseHex} />
+                </svg>
+                <p className="pf-seed-note">
+                  Dots sit at their OKLCH hue angle.{" "}
+                  {mode === "colour"
+                    ? "One hue, eleven steps."
+                    : "Lightness stays even across the set."}
+                </p>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {previewView !== "dark" ? (
+          <figure className="pf-pvwrap" data-solo={previewView !== "split"}>
+            <figcaption>
+              <span>Light</span>
+              <span>Surface {demoTheme(ramp, "light", accentStepIndex).surface.toUpperCase()}</span>
+            </figcaption>
+            <ThemedPreview ramp={ramp} mode="light" accentIndex={accentStepIndex} />
+          </figure>
+        ) : null}
+        {previewView !== "light" ? (
+          <figure className="pf-pvwrap" data-solo={previewView !== "split"}>
+            <figcaption>
+              <span>Dark</span>
+              <span>Surface {demoTheme(ramp, "dark", accentStepIndex).surface.toUpperCase()}</span>
+            </figcaption>
+            <ThemedPreview ramp={ramp} mode="dark" accentIndex={accentStepIndex} />
+          </figure>
+        ) : null}
       </div>
 
-      <div className="pf-top">
-        {mode === "image" ? (
-          <div className="pf-source" ref={sourceRef}>
-            <canvas ref={canvasRef} role="img" aria-label={`Source image: ${imageLabel}`} />
-            {palette.map((entry, index) => (
+      <section className="pf-inspect" data-open={inspectOpen}>
+        <button
+          type="button"
+          className="pf-inspect-toggle"
+          aria-expanded={inspectOpen}
+          aria-controls="pf-inspect-body"
+          onClick={() => setInspectOpen((open) => !open)}
+        >
+          <span className="pf-inspect-title">Inspect</span>
+          <span className="pf-inspect-sum">
+            All scales · gamut plane · contrast matrix
+          </span>
+          <span className="pf-inspect-state">{inspectOpen ? "Hide" : "Show"}</span>
+          <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" className="pf-inspect-chev">
+            <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+        <div className="pf-inspect-body" id="pf-inspect-body" inert={!inspectOpen}>
+          <div className="pf-inspect-inner">
+            <div className="pf-mid">
+        <section className="pf-card pf-scales" aria-label="All scales">
+          <div className="pf-card-head">
+            <span>All scales</span>
+            <span>
+              {ramps.length} × 11
+            </span>
+          </div>
+          <div className="pf-scales-list">
+            {ramps.map((entry, index) => (
               <button
                 key={`${entry.name}-${index}`}
                 type="button"
-                className="pf-marker"
-                data-active={index === selectedIndex}
-                style={{
-                  left: `${clamp(view.x + entry.x * view.w, 0.08, 0.92) * 100}%`,
-                  top: `${clamp(view.y + entry.y * view.h, 0.11, 0.89) * 100}%`,
-                }}
-                aria-label={`Colour ${index + 1}, ${entry.name} ${entry.hex}. Drag or use arrow keys to re-sample.`}
+                className="pf-row"
+                style={{ "--r": index } as CSSProperties}
                 aria-pressed={index === selectedIndex}
-                onClick={() => setSelected(index)}
-                onPointerDown={(event) => {
-                  event.preventDefault();
-                  event.currentTarget.setPointerCapture(event.pointerId);
-                  dragRef.current = index;
-                  setSelected(index);
-                }}
-                onPointerMove={(event) => markerMove(event, index)}
-                onPointerUp={(event) => {
-                  if (dragRef.current === index) {
-                    dragRef.current = null;
-                    event.currentTarget.releasePointerCapture(event.pointerId);
-                  }
-                }}
-                onLostPointerCapture={() => {
-                  if (dragRef.current === index) dragRef.current = null;
-                }}
-                onKeyDown={(event) => markerKey(event, index)}
+                aria-label={`${entry.name}, base ${entry.baseHex.toUpperCase()}. Select ramp.`}
+                onClick={(event) => pickFromRow(event, index)}
               >
-                <span
-                  className="pf-marker-dot"
-                  style={{
-                    background: entry.hex,
-                    color: pickTextOn(entry.hex),
-                  }}
-                >
-                  {index + 1}
+                <span className="pf-row-name">{entry.name}</span>
+                <span className="pf-row-cells" aria-hidden="true">
+                  {entry.steps.map((step, j) => (
+                    <i
+                      key={step.step}
+                      style={{ background: step.hex, "--j": j } as CSSProperties}
+                      data-active={index === selectedIndex && j === accentStepIndex}
+                      data-base={j === entry.baseIndex}
+                    />
+                  ))}
                 </span>
               </button>
             ))}
           </div>
-        ) : (
-          <div className="pf-seed">
-            <div
-              className="pf-seed-main"
-              style={{ background: baseHex, color: pickTextOn(baseHex) }}
-            >
-              <span className="pf-seed-kicker">
-                {mode === "colour" ? "One colour" : "Harmony seed"}
-              </span>
-              <strong>{baseHex.toUpperCase()}</strong>
-              <span className="pf-seed-lch">
-                {formatLchParts(hexToOklch(baseHex))}
-              </span>
-            </div>
-            <div className="pf-seed-side">
-              <svg
-                className="pf-wheel"
-                viewBox="0 0 100 100"
-                role="img"
-                aria-label={`${ruleLabel} palette shown on a hue circle`}
+          {ramps.length === 1 ? (
+            <div className="pf-empty">
+              <p>One seed, one scale. Add a harmony to compare hues side by side.</p>
+              <button
+                type="button"
+                className="pf-inline-link"
+                onClick={() => switchMode("harmony")}
               >
-                <circle cx="50" cy="50" r="40" className="pf-wheel-ring" />
-                {Array.from({ length: 24 }, (_, i) => {
-                  const hue = i * 15;
-                  const angle = (hue * Math.PI) / 180;
-                  const inner = 31;
-                  const outer = 35;
-                  return (
-                    <line
-                      key={`tick-${hue}`}
-                      x1={50 + Math.cos(angle) * inner}
-                      y1={50 + Math.sin(angle) * inner}
-                      x2={50 + Math.cos(angle) * outer}
-                      y2={50 + Math.sin(angle) * outer}
-                      stroke={oklchToHex({ l: 0.72, c: 0.13, h: hue })}
-                      strokeWidth={2}
-                      strokeLinecap="round"
-                    />
-                  );
-                })}
-                {palette.map((entry, index) => {
-                  const angle = (entry.oklch.h * Math.PI) / 180;
-                  return (
-                    <circle
-                      key={`${entry.name}-${index}`}
-                      cx={50 + Math.cos(angle) * 40}
-                      cy={50 + Math.sin(angle) * 40}
-                      r={index === selectedIndex ? 5.4 : 3.4}
-                      fill={entry.hex}
-                      className="pf-wheel-dot"
-                    />
-                  );
-                })}
-                <circle cx="50" cy="50" r="4" fill={baseHex} />
-              </svg>
-              <p className="pf-seed-note">
-                {mode === "colour"
-                  ? "One hue, eleven steps per scale."
-                  : `${ruleLabel} hues, rotated in OKLCH.`}
-              </p>
-              <p className="pf-seed-hint">Dots sit at their OKLCH hue angle.</p>
-            </div>
-          </div>
-        )}
-
-        <div
-          className="pf-palette"
-          data-single={ramps.length === 1}
-          aria-label="Palette"
-        >
-          {ramps.map((entry, index) => (
-            <button
-              key={`${entry.name}-${index}`}
-              type="button"
-              className="pf-swatch"
-              aria-pressed={index === selectedIndex}
-              aria-label={`${entry.name}, base ${entry.baseHex.toUpperCase()}, select ramp`}
-              onClick={() => setSelected(index)}
-            >
-              <span className="pf-swatch-strip" aria-hidden="true">
-                {entry.steps.map((step) => (
-                  <span key={step.step} style={{ background: step.hex }} />
-                ))}
-              </span>
-              <span className="pf-swatch-meta">
-                <strong>{entry.name}</strong>
-                <code>{entry.baseHex.toUpperCase()}</code>
-              </span>
-            </button>
-          ))}
-          {palette.length === 1 ? (
-            <div className="pf-palette-note">
-              <div className="pf-palette-note-body">
-                <span className="pf-palette-note-kicker">One seed</span>
-                <strong>{ramp.name} · 11 steps</strong>
-                <p>
-                  Every step is gamut-mapped from the same hue. Add a harmony to
-                  build a set from this seed.
-                </p>
-                <button
-                  type="button"
-                  className="pf-inline-link"
-                  onClick={() => switchMode("harmony")}
-                >
-                  Build a harmony →
-                </button>
-              </div>
-              <div
-                className="pf-palette-sample"
-                style={{ background: baseHex, color: pickTextOn(baseHex) }}
-                aria-hidden="true"
-              >
-                <span>Aa</span>
-                <small>
-                  {contrastRatio(baseHex, pickTextOn(baseHex)).toFixed(1)}:1
-                </small>
-              </div>
+                Build a harmony →
+              </button>
             </div>
           ) : null}
-        </div>
-      </div>
+        </section>
 
-      <section className="pf-ramp" aria-label={`${ramp.name} ramp`}>
-        <div className="pf-ramp-head">
-          <div className="pf-ramp-title">
-            <span className="pf-ramp-name">{ramp.name}</span>
-            <code className="pf-ramp-hex">{ramp.baseHex.toUpperCase()}</code>
-            <code className="pf-ramp-oklch">
-              {formatOklch(ramp.baseOklch)}
-            </code>
+        <section className="pf-card pf-planecard" aria-label="Lightness and chroma plane">
+          <div className="pf-card-head">
+            <span>Gamut at hue {Math.round(planeHue)}°</span>
+            <span>L × C</span>
           </div>
-          <div className="pf-ramp-meta">
-            <span>Base at {ramp.steps[ramp.baseIndex].step}</span>
-            <span className="pf-ramp-dot" aria-hidden="true" />
-            <span>11 steps</span>
-          </div>
-        </div>
-        <div className="pf-ramp-track">
-          <span
-            className="pf-base-tick"
-            style={{ left: `${((ramp.baseIndex + 0.5) / 11) * 100}%` }}
-            aria-hidden="true"
-          >
-            base
-          </span>
-          <div className="pf-steps" role="group" aria-label="Ramp steps">
-            {ramp.steps.map((step, index) => {
-              const cell = matrix[index];
-              const ratio = cell?.onBg.ratio ?? 1;
-              return (
-                <button
-                  key={step.step}
-                  type="button"
-                  className="pf-step"
-                  style={{ background: step.hex, color: pickTextOn(step.hex) }}
-                  aria-pressed={index === accentStepIndex}
-                  aria-label={`Step ${step.step}, ${step.hex.toUpperCase()}. ${ratio.toFixed(2)} to 1 on the chosen background.`}
-                  onClick={() => setAccent(index)}
-                >
-                  <span className="pf-step-num">{step.step}</span>
-                  <span className="pf-step-hex">{step.hex.slice(1)}</span>
-                  <span
-                    className="pf-step-gauge"
-                    data-pass={cell?.onBg.levels.aa ?? false}
-                    aria-hidden="true"
-                  />
-                </button>
-              );
-            })}
+          <GamutPlane
+            hue={planeHue}
+            steps={ramp.steps}
+            baseIndex={ramp.baseIndex}
+            activeIndex={accentStepIndex}
+            onPick={setAccent}
+            reduced={reduced}
+          />
+        </section>
+            </div>
+            <section className="pf-card pf-contrast" aria-label="Contrast check">
+              <div className="pf-card-head">
+                <span>Contrast matrix</span>
+                <span>WCAG 2.2 ratio · APCA Lc · AA 4.5 · AAA 7</span>
+              </div>
+              <div
+                className="pf-matrix-scroll"
+                role="region"
+                aria-label="Contrast matrix. Scroll horizontally for every step."
+                tabIndex={0}
+              >
+                <table className="pf-matrix">
+                  <caption className="pf-sr">
+                    WCAG 2.2 ratios and APCA Lc for every step on white, black and the
+                    chosen background
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Step</th>
+                      {ramp.steps.map((step, index) => (
+                        <th
+                          key={step.step}
+                          scope="col"
+                          data-active={index === accentStepIndex}
+                        >
+                          <i style={{ background: step.hex }} aria-hidden="true" />
+                          {step.step}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[
+                      { id: "white", label: "On white", cells: matrix.map((r) => r.onWhite) },
+                      { id: "black", label: "On black", cells: matrix.map((r) => r.onBlack) },
+                      {
+                        id: "bg",
+                        label: `On ${background.slice(1).toUpperCase()}`,
+                        cells: matrix.map((r) => r.onBg),
+                      },
+                    ].map((row) => (
+                      <tr key={row.id}>
+                        <th scope="row">{row.label}</th>
+                        {row.cells.map((cell, index) => {
+                          const level = levelOf(cell.levels);
+                          return (
+                            <td
+                              key={`${row.id}-${index}`}
+                              data-level={level}
+                              data-active={index === accentStepIndex}
+                            >
+                              <span className="pf-ratio">{formatRatio(cell.ratio)}</span>
+                              <span className="pf-lc">{formatLc(cell.lc)}</span>
+                              <span className="pf-sr">
+                                {`Step ${ramp.steps[index].step} on ${row.label}: ${cell.ratio.toFixed(2)} to 1, ${level === "large" ? "AA for large text only" : level === "fail" ? "fails AA" : LEVEL_LABEL[level]}, APCA ${cell.lc.toFixed(0)}`}
+                              </span>
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="pf-scroll-hint" aria-hidden="true">
+                Swipe for all eleven steps →
+              </p>
+              <div className="pf-check">
+                <span className="pf-check-main">
+                  <strong>{accentStep.step}</strong> on {background.toUpperCase()}
+                </span>
+                <span className="pf-check-ratio">{accentCell.onBg.ratio.toFixed(2)}:1</span>
+                <span className="pf-pill" data-level={bgLevel}>
+                  {LEVEL_LABEL[bgLevel]}
+                </span>
+                <span className="pf-check-lc">Lc {formatLc(accentCell.onBg.lc)}</span>
+                {!accentCell.onBg.levels.aa &&
+                suggestion &&
+                suggestion.index !== accentStepIndex ? (
+                  <button
+                    type="button"
+                    className="pf-suggest"
+                    onClick={() => setAccent(suggestion.index)}
+                  >
+                    Nearest AA → {suggestion.step} ({suggestion.ratio.toFixed(1)}:1)
+                  </button>
+                ) : (
+                  <span className="pf-check-note">
+                    Chosen background is {background.toUpperCase()}
+                  </span>
+                )}
+              </div>
+            </section>
           </div>
         </div>
       </section>
-
-      <div className="pf-bottom">
-        <section className="pf-preview" aria-label="Live preview">
-          <div className="pf-block-head">
-            <span>Live preview</span>
-            <span>{previewMode === "light" ? "Light surface" : "Dark surface"}</span>
-          </div>
-          <div className="pf-demo" style={demoStyle} data-mode={previewMode}>
-            <div className="pf-demo-top">
-              <span className="pf-demo-brand">
-                <i aria-hidden="true" />
-                Lumen
-              </span>
-              <span className="pf-demo-links">Shop · Journal</span>
-            </div>
-            <div className="pf-demo-body">
-              <div
-                className="pf-demo-art"
-                aria-hidden="true"
-                style={{
-                  background: `radial-gradient(120% 120% at 32% 22%, ${demo.artFrom}, ${demo.artTo})`,
-                }}
-              >
-                <span className="pf-demo-art-disc" />
-                <span className="pf-demo-art-arc" />
-              </div>
-              <div className="pf-demo-copy">
-                <span className="pf-demo-badge">New</span>
-                <span className="pf-demo-title">Halo lamp</span>
-                <span className="pf-demo-sub">Warm light, stepped dimmer.</span>
-                <span className="pf-demo-buy">
-                  <span className="pf-demo-price">$148</span>
-                  <span className="pf-demo-cta">Add to cart</span>
-                </span>
-              </div>
-            </div>
-            <div className="pf-demo-foot">
-              <span className="pf-demo-chart" aria-hidden="true">
-                {demo.bars.map((hex, i) => (
-                  <i
-                    key={`${hex}-${i}`}
-                    style={{
-                      background: hex,
-                      height: `${34 + i * 19}%`,
-                    }}
-                  />
-                ))}
-              </span>
-              <span className="pf-demo-tags">
-                <span>{ramp.name}</span>
-                <span className="pf-demo-tag-aa">AA text</span>
-              </span>
-            </div>
-          </div>
-        </section>
-
-        <section className="pf-contrast" aria-label="Contrast check">
-          <div className="pf-block-head">
-            <span>Contrast</span>
-            <span>AA 4.5 · AAA 7 · Lc 75</span>
-          </div>
-          <div
-            className="pf-matrix-scroll"
-            role="region"
-            aria-label="Contrast matrix. Scroll horizontally for every step."
-            tabIndex={0}
-          >
-            <table className="pf-matrix">
-              <caption className="pf-sr">
-                WCAG 2.2 ratios and APCA Lc for every step on white, black and the
-                chosen background
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Step</th>
-                  {ramp.steps.map((step, index) => (
-                    <th
-                      key={step.step}
-                      scope="col"
-                      data-active={index === accentStepIndex}
-                    >
-                      {step.step}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {[
-                  { id: "white", label: "On white", cells: matrix.map((r) => r.onWhite) },
-                  { id: "black", label: "On black", cells: matrix.map((r) => r.onBlack) },
-                  {
-                    id: "bg",
-                    label: `On ${background.slice(1).toUpperCase()}`,
-                    cells: matrix.map((r) => r.onBg),
-                  },
-                ].map((row) => (
-                  <tr key={row.id}>
-                    <th scope="row">{row.label}</th>
-                    {row.cells.map((cell, index) => (
-                      <td
-                        key={`${row.id}-${index}`}
-                        data-level={
-                          cell.levels.aaa
-                            ? "aaa"
-                            : cell.levels.aa
-                              ? "aa"
-                              : cell.levels.aaLarge
-                                ? "large"
-                                : "fail"
-                        }
-                        data-active={index === accentStepIndex}
-                      >
-                        <span className="pf-ratio">{cell.ratio.toFixed(2)}</span>
-                        <span className="pf-lc">
-                          {cell.lc > 0 ? "+" : ""}
-                          {cell.lc.toFixed(0)}
-                        </span>
-                        <span className="pf-sr">
-                          {`Step ${ramp.steps[index].step} on ${row.label}: ${cell.ratio.toFixed(2)} to 1, ${cell.levels.aaa ? "AAA" : cell.levels.aa ? "AA" : cell.levels.aaLarge ? "AA for large text only" : "fails AA"}, APCA ${cell.lc.toFixed(0)}`}
-                        </span>
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="pf-scroll-hint" aria-hidden="true">
-            Swipe for all eleven steps →
-          </p>
-          <div className="pf-check">
-            <span className="pf-check-main">
-              <strong>{accentStep.step}</strong> on {background.toUpperCase()}
-            </span>
-            <span className="pf-check-ratio">
-              {accentCell.onBg.ratio.toFixed(2)}:1
-            </span>
-            <span
-              className="pf-check-badge"
-              data-level={
-                accentCell.onBg.levels.aaa
-                  ? "aaa"
-                  : accentCell.onBg.levels.aa
-                    ? "aa"
-                    : "fail"
-              }
-            >
-              {accentCell.onBg.levels.aaa
-                ? "AAA"
-                : accentCell.onBg.levels.aa
-                  ? "AA"
-                  : accentCell.onBg.levels.aaLarge
-                    ? "AA large"
-                    : "Fails"}
-            </span>
-            <span className="pf-check-lc">
-              Lc {accentCell.onBg.lc > 0 ? "+" : ""}
-              {accentCell.onBg.lc.toFixed(0)}
-            </span>
-            {!accentCell.onBg.levels.aa && suggestion && suggestion.index !== accentStepIndex ? (
-              <button
-                type="button"
-                className="pf-suggest"
-                onClick={() => setAccent(suggestion.index)}
-              >
-                Nearest AA → {suggestion.step} ({suggestion.ratio.toFixed(1)}:1)
-              </button>
-            ) : (
-              <span className="pf-check-note">Chosen background is {background.toUpperCase()}</span>
-            )}
-          </div>
-        </section>
-      </div>
     </div>
   );
 
@@ -1144,15 +1290,16 @@ export default function PaletteForge() {
         </div>
       </Group>
 
-      <Group title="Preview" hint={previewMode === "light" ? "light" : "dark"}>
-        <Segmented<PreviewMode>
+      <Group title="Preview" hint={previewView === "split" ? "light + dark" : previewView}>
+        <Segmented<PreviewView>
           label="Surface"
-          value={previewMode}
+          value={previewView}
           options={[
+            { value: "split", label: "Both" },
             { value: "light", label: "Light" },
             { value: "dark", label: "Dark" },
           ]}
-          onChange={setPreviewMode}
+          onChange={setPreviewView}
         />
         <p className="pf-note">
           Text and buttons in the preview are picked from the ramp and checked

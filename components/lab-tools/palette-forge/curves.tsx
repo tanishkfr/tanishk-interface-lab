@@ -17,11 +17,13 @@ const BOTTOM = 78;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
+// Rounded so server and client markup agree despite float differences in Math.
+const round2 = (n: number) => Math.round(n * 100) / 100;
 function plotX(t: number): number {
-  return LEFT + clamp01(t) * (RIGHT - LEFT);
+  return round2(LEFT + clamp01(t) * (RIGHT - LEFT));
 }
 function plotY(v: number): number {
-  return BOTTOM - clamp01(v) * (BOTTOM - TOP);
+  return round2(BOTTOM - clamp01(v) * (BOTTOM - TOP));
 }
 
 function fromPointer(
