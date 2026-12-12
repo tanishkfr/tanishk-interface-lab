@@ -88,10 +88,12 @@ export function recordCanvas(
     rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     rec.onerror = () => {
       clearInterval(tick);
+      stream.getTracks().forEach((t) => t.stop());
       reject(new Error("Recording failed"));
     };
     rec.onstop = () => {
       clearInterval(tick);
+      stream.getTracks().forEach((t) => t.stop());
       onProgress?.(1);
       const type = rec.mimeType || mime || "video/webm";
       resolve({

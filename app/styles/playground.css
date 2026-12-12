@@ -407,17 +407,24 @@ p {
 }
 .exhibit-medium {
   position: absolute;
-  left: 26px;
-  top: 24px;
+  left: 20px;
+  bottom: 20px;
+  top: auto;
   font-size: 11px;
   z-index: 2;
   max-width: calc(100% - 100px);
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(248, 247, 241, 0.94);
+  color: #1a1a17;
 }
 .exhibit-open {
   position: absolute;
   right: 20px;
   bottom: 20px;
-  border: 1px solid currentColor;
+  border: 1px solid rgba(26, 26, 23, 0.4);
+  background: rgba(248, 247, 241, 0.94);
+  color: #1a1a17;
   width: 40px;
   height: 40px;
   border-radius: 50%;

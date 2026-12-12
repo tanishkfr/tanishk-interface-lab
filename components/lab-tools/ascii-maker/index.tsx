@@ -120,6 +120,8 @@ export default function Piece() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const camRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  // Bumped on every start/stop/unmount so a late camera permission can't resurrect a dead request.
+  const camTokenRef = useRef(0);
   const videoUrlRef = useRef<string | null>(null);
 
   const engineRef = useRef<AsciiEngine | null>(null);
@@ -217,6 +219,7 @@ export default function Piece() {
   }, []);
 
   const stopCamera = useCallback(() => {
+    camTokenRef.current += 1;
     const stream = streamRef.current;
     streamRef.current = null;
     stream?.getTracks().forEach((track) => track.stop());
@@ -316,6 +319,7 @@ export default function Piece() {
     }
     setCameraState("starting");
     setSourceError(null);
+    const token = ++camTokenRef.current;
     try {
       streamRef.current?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
@@ -323,11 +327,19 @@ export default function Piece() {
         video: { width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: false,
       });
+      if (token !== camTokenRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       const el = document.createElement("video");
       el.muted = true;
       el.playsInline = true;
       el.srcObject = stream;
       await el.play().catch(() => {});
+      if (token !== camTokenRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       pauseVideo();
       streamRef.current = stream;
       camRef.current = el;
@@ -404,6 +416,7 @@ export default function Piece() {
 
   useEffect(
     () => () => {
+      camTokenRef.current += 1;
       streamRef.current?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
       videoRef.current?.pause();

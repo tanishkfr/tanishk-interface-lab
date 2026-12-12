@@ -14,9 +14,12 @@ Pick a base size and ratio per viewport: for example 16 px at 360 px wide with r
 For a step going from `min` (rem) at viewport `vMin` (px) to `max` (rem) at `vMax` (px):
 
 ```
-slope     = (max - min) / (vMax - vMin)        // per px, using rem values × 16
-intercept = min - slope * vMin
-font-size: clamp(minRem, interceptRem + (slope*100)vw, maxRem)
+// work in px, convert the offset to rem at the end
+slope       = (maxPx - minPx) / (vMax - vMin)
+interceptPx = minPx - slope * vMin
+font-size: clamp(minPx/16 rem, (interceptPx/16) rem + (slope*100)vw, maxPx/16 rem)
+// 16px at 360 -> 32px at 1440: slope 0.01481, intercept 10.67px
+//   = clamp(1rem, 0.6667rem + 1.481vw, 2rem)
 ```
 
 Use rem for the bounds so user zoom still works; keep the middle term in `vw` plus a rem offset. Verify by evaluating the expression at `vMin` and `vMax` in a test; both must equal the target sizes.

@@ -15,7 +15,7 @@ V2 rebuilds Experiments and Tools as seventeen individually art-directed browser
 - `/play/<slug>`: the seventeen experiments and tools (`components/lab-tools/<slug>/`, shared chrome in `components/lab-kit`), loaded independently.
 - `/experiments/<component>` and `/r/<component>.json`: all original URLs preserved.
 
-New prototype state and uploaded data remain in the browser. Data Matter exports SVG and JSON; Type Has Mass exports SVG with its font embedded; Browser Terrarium exports PNG; Interface Genome exports rules; Motion Foundry exports CSS and spring settings; Vector Kitchen exports editable SVG and reloadable JSON recipes; the essay exports visit observations. Grid Crimes is a standalone Figma development build in `plugins/grid-crimes/`; it is not published. These are functioning prototypes, not published plugins or completed versions of every ambitious feature in the brief.
+New prototype state and uploaded data remain in the browser. Experiments and tools export what they make (PNG, SVG, WebM, GIF, CSS, JSON or standalone HTML, depending on the piece); Vector Kitchen exports editable SVG and reloadable JSON recipes; the essay exports visit observations. Grid Crimes is a standalone Figma development build in `plugins/grid-crimes/`; it is not published. These are functioning prototypes, not published plugins or completed versions of every ambitious feature in the brief.
 
 ## V2 verification
 

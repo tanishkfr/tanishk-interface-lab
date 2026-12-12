@@ -3,12 +3,12 @@ import { makeZip } from "@/lib/skills/zip";
 
 export const dynamic = "force-static";
 
-/** Every Lab skill in one download: skills/<slug>/SKILL.md, ready to unzip into a project. */
+/** Every Lab skill in one download: <slug>/SKILL.md, ready to unzip into a project. */
 export function GET() {
   const enc = new TextEncoder();
   const zip = makeZip(
     skills.map((s) => ({
-      name: `skills/${s.slug}/SKILL.md`,
+      name: `${s.slug}/SKILL.md`,
       data: enc.encode(readSkill(s.slug)),
     })),
   );

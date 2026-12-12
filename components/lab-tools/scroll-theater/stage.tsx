@@ -83,7 +83,9 @@ export function StoryStage({
   const [playing, setPlaying] = useState(false);
 
   const trackHtml = useMemo(
-    () => renderTrack(scenes, world, "html"),
+    () =>
+      // The page frame already owns the <h1>; exports keep theirs.
+      renderTrack(scenes, world, "html").replace(/<h1(\s)/g, "<h2$1").replace(/<\/h1>/g, "</h2>"),
     [scenes, world],
   );
 

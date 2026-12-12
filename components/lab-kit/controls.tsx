@@ -113,8 +113,27 @@ export function Segmented<T extends string>({
             type="button"
             role="radio"
             aria-checked={o.value === value}
+            tabIndex={o.value === value ? 0 : -1}
             className="lk-segmented-item"
             onClick={() => onChange(o.value)}
+            onKeyDown={(e) => {
+              const d =
+                e.key === "ArrowRight" || e.key === "ArrowDown"
+                  ? 1
+                  : e.key === "ArrowLeft" || e.key === "ArrowUp"
+                    ? -1
+                    : 0;
+              if (!d) return;
+              e.preventDefault();
+              const next = items[(index + d + items.length) % items.length];
+              onChange(next.value);
+              const group = e.currentTarget.parentElement;
+              requestAnimationFrame(() =>
+                group?.querySelectorAll<HTMLButtonElement>("[role=radio]")[
+                  items.indexOf(next)
+                ]?.focus(),
+              );
+            }}
           >
             {o.label}
           </button>
@@ -314,6 +333,7 @@ export function CodeTabs({
           {tabs.map((t) => (
             <button
               key={t.id}
+              type="button"
               role="tab"
               aria-selected={t.id === current.id}
               onClick={() => setActive(t.id)}

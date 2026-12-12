@@ -9,9 +9,9 @@ LAB/ publishes small, source-included React components through a shadcn-compatib
 
 ## Workflow
 
-1. **Find the component.** Read the registry index at `https://<lab-origin>/r/registry.json`. Match by the interaction the user describes, not by name. If two fit, prefer the one whose description names the user's exact moment (confirming, undoing, revealing).
+1. **Find the component.** Read the registry index at `https://lab.tanishk.me/r/registry.json`. Match by the interaction the user describes, not by name. If two fit, prefer the one whose description names the user's exact moment (confirming, undoing, revealing).
 2. **Check the project.** It needs React 18+ and a `components.json` (shadcn). If it has none, run `npx shadcn@latest init` first and accept defaults; do not invent a component folder layout.
-3. **Install.** `npx shadcn@latest add https://<lab-origin>/r/<slug>.json`. This writes the component and its stylesheet. Read what it wrote before editing anything.
+3. **Install.** `npx shadcn@latest add https://lab.tanishk.me/r/<slug>.json`. This writes the component and its stylesheet. Read what it wrote before editing anything.
 4. **Wire it in.** Import the component where the interaction happens. Pass real data and real handlers; never leave the demo content.
 5. **Restyle through tokens, not by editing internals.** Every component exposes CSS custom properties prefixed with its slug. Override those on a wrapper. Edit the source only when behaviour must change.
 6. **Verify.** Run the app, exercise the interaction with the keyboard and with a pointer, and confirm `prefers-reduced-motion` produces a calm state, not a broken one.

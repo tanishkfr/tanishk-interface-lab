@@ -96,14 +96,12 @@ export function SurpriseButton() {
 }
 export function ProjectCard({
   project,
-  prominent = false,
 }: {
   project: Project;
-  prominent?: boolean;
 }) {
   return (
     <article
-      className={`exhibit exhibit--${project.slug}${prominent ? " exhibit--prominent" : ""}`}
+      className={`exhibit exhibit--${project.slug}`}
     >
       <Link href={`/play/${project.slug}`} className="exhibit-link">
         <div className="exhibit-art" style={{ background: project.color }}>
@@ -113,11 +111,6 @@ export function ProjectCard({
             <Icon />
             <span className="sr-only">Open {project.name}</span>
           </span>
-          {prominent && (
-            <span className="exhibit-art-caption">
-              NUMBERS, WITH A DIFFERENT KIND OF WEIGHT.
-            </span>
-          )}
         </div>
         <div className="exhibit-caption">
           <div>

@@ -13,7 +13,7 @@
 
 **Built.** 11 experiments (Exploded View, ASCII Maker, Thought Matrix, Data Sculpt, Liquid Glass, Ink, Particle Portrait, Audio Terrain, Kinetic Type, Scroll Theater, Depth Photo), 6 tools (Motion Bench, Gradient Studio, Type Lab, Palette Forge, Mockup Stage, Surface Lab), 19 skills, a new home gallery with generated previews and a skills band, and the "What's new" ledger entry for the batch.
 
-**Review verdict.** Per-piece: rendered at desktop and mobile, no console errors, tests green. Independent Neon review of the combined work: see the final report in the thread.
+**Review verdict.** Per-piece: rendered at desktop and mobile, no console errors, tests green. Independent Gemini 4 Neon review: CHANGES REQUIRED, then fixed. Fixed: webcam stream leak in ASCII Maker, skills zip layout vs install text, unreadable pills on gallery cards, `recordCanvas` track cleanup, Segmented arrow-key support, duplicate h1 in Scroll Theater, placeholder origin and clamp() maths in two SKILL.md files, README/DESIGN leftovers, `Skill` kind in AGENTS.md. Not done: pruning dead CSS selectors for removed experiments and the obsolete v1 QA scripts under `scripts/`.
 
 **Next step.** Owner to look at the pieces on a real GPU (Particle Portrait, Ink, Audio Terrain, Depth Photo were only run on software WebGL), then authorize push/deploy.
 
