@@ -84,7 +84,7 @@ export async function videoSourceFromFile(file: File): Promise<VideoSource> {
       };
       video.addEventListener("loadeddata", ready, { once: true });
       video.addEventListener("error", fail, { once: true });
-      timer = window.setTimeout(fail, 12_000);
+      timer = window.setTimeout(fail, 30_000);
       video.src = url;
       video.load();
     });

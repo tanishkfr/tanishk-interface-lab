@@ -3,7 +3,7 @@
  * stay thin and the tests can check the framing without a GPU.
  */
 
-export const SCENE_IDS = ["hero", "flat", "duo", "orbit"] as const;
+export const SCENE_IDS = ["wall", "hero", "flat", "duo", "orbit"] as const;
 export type SceneId = (typeof SCENE_IDS)[number];
 
 export interface SceneSpec {
@@ -16,6 +16,13 @@ export interface SceneSpec {
 }
 
 export const SCENES: readonly SceneSpec[] = [
+  {
+    id: "wall",
+    label: "Studio wall",
+    hint: "A laptop and two phones on a painted wall, lit from one soft key.",
+    rotation: 7,
+    tilt: 4,
+  },
   {
     id: "hero",
     label: "Hero",
@@ -204,6 +211,7 @@ export function sceneDeviceRotation(scene: SceneId, family: string): number {
 
 /** Gentle float used by the hero and orbit scenes. Zero means still. */
 export function sceneFloat(scene: SceneId): { amplitude: number; speed: number } {
+  if (scene === "wall") return { amplitude: 0.02, speed: 0.7 };
   if (scene === "hero") return { amplitude: 0.045, speed: 1.05 };
   if (scene === "orbit") return { amplitude: 0.028, speed: 0.8 };
   return { amplitude: 0, speed: 0 };
@@ -244,4 +252,136 @@ export function duoLayout(primary: Box2, secondary: Box2): DuoPlacement {
       scale,
     },
   };
+}
+
+/* ───────────────────────── studio wall ───────────────────────── */
+
+export interface WallPlacement {
+  x: number;
+  /** Height of the device centre above the floor. */
+  y: number;
+  z: number;
+  rotationX: number;
+  rotationY: number;
+  scale: number;
+  /** How far the device hovers above the floor, in world units. */
+  lift: number;
+  /** Phase offset so the three devices never bob in step. */
+  phase: number;
+}
+
+export interface WallLayout {
+  laptop: WallPlacement;
+  phoneBack: WallPlacement;
+  phoneFront: WallPlacement;
+}
+
+/**
+ * The default composition: a laptop in the middle with a phone turned to show
+ * its back on the left and another showing its screen on the right. Measured
+ * from the real devices, so it survives any change to the hardware tables.
+ */
+export function wallLayout(laptop: Box2, phone: Box2, compact = false): WallLayout {
+  if (compact) return compactWallLayout(laptop, phone);
+  const scale = clamp((laptop.height * 1.16) / Math.max(0.1, phone.height), 0.62, 1);
+  const phoneWidth = phone.width * scale;
+  const phoneHeight = phone.height * scale;
+  return {
+    laptop: {
+      x: 0,
+      y: laptop.height / 2,
+      z: -0.55,
+      rotationX: 0,
+      rotationY: 0.1,
+      scale: 1,
+      lift: 0,
+      phase: 0,
+    },
+    phoneBack: {
+      x: -(laptop.width / 2 + phoneWidth * 0.3),
+      y: phoneHeight / 2 + 0.34,
+      z: 0.55,
+      rotationX: -0.05,
+      rotationY: Math.PI + 0.3,
+      scale,
+      lift: 0.34,
+      phase: 2.1,
+    },
+    phoneFront: {
+      x: laptop.width / 2 + phoneWidth * 0.42,
+      y: phoneHeight / 2 + 0.16,
+      z: 0.7,
+      rotationX: -0.05,
+      rotationY: -0.24,
+      scale,
+      lift: 0.16,
+      phase: 4.2,
+    },
+  };
+}
+
+/** A tight arrangement for tall stages: the phones tuck in front of the laptop's corners. */
+function compactWallLayout(laptop: Box2, phone: Box2): WallLayout {
+  const scale = clamp((laptop.height * 1.2) / Math.max(0.1, phone.height), 0.66, 1);
+  const phoneHeight = phone.height * scale;
+  const offset = laptop.width * 0.58;
+  return {
+    laptop: {
+      x: 0,
+      y: laptop.height / 2,
+      z: -0.9,
+      rotationX: 0,
+      rotationY: 0.08,
+      scale: 1,
+      lift: 0,
+      phase: 0,
+    },
+    phoneBack: {
+      x: -offset,
+      y: phoneHeight / 2 + 0.3,
+      z: 0.6,
+      rotationX: -0.05,
+      rotationY: Math.PI + 0.24,
+      scale,
+      lift: 0.3,
+      phase: 2.1,
+    },
+    phoneFront: {
+      x: offset,
+      y: phoneHeight / 2 + 0.14,
+      z: 0.8,
+      rotationX: -0.05,
+      rotationY: -0.2,
+      scale,
+      lift: 0.14,
+      phase: 4.2,
+    },
+  };
+}
+
+/**
+ * Critically damped smoothing that stays stable at any frame time, so the
+ * camera glides the same on a slow software renderer and a 120 Hz display.
+ */
+export function smoothDamp(
+  current: number,
+  target: number,
+  velocity: number,
+  smoothTime: number,
+  dt: number,
+): { value: number; velocity: number } {
+  const time = Math.max(0.0001, smoothTime);
+  const omega = 2 / time;
+  const x = omega * Math.max(0, dt);
+  const exp = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  const change = current - target;
+  const temp = (velocity + omega * change) * dt;
+  const nextVelocity = (velocity - omega * temp) * exp;
+  return { value: target + (change + temp) * exp, velocity: nextVelocity };
+}
+
+/** Ease for a one-off entrance. Fast out of the gate, long soft landing. */
+export function easeOutExpo(value: number): number {
+  const t = clamp01(value);
+  return t >= 1 ? 1 : 1 - Math.pow(2, -10 * t);
 }

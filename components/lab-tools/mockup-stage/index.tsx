@@ -18,7 +18,7 @@ import {
   useReducedMotion,
   useToast,
 } from "@/components/lab-kit";
-import { BACKGROUNDS, stageCss, type BackgroundId } from "./backgrounds.ts";
+import { BACKGROUNDS, backgroundById, stageCss, type BackgroundId } from "./backgrounds.ts";
 import {
   DEVICES,
   DEVICE_TILT,
@@ -65,6 +65,29 @@ function hasWebgl(): boolean {
   }
 }
 
+/** Wall and flat lay frame themselves; the other scenes lift the camera for the hardware. */
+/**
+ * Clips are large and the main thread is busy rendering, so the object URL has to outlive the
+ * kit's 4 s window or slow machines save an empty file.
+ */
+function saveClip(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 120_000);
+}
+
+function tiltFor(scene: SceneId, device: DeviceId): number {
+  const preset = sceneById(scene);
+  return scene === "flat" || scene === "wall"
+    ? preset.tilt
+    : Math.max(preset.tilt, DEVICE_TILT[device]);
+}
+
 function sourceKindLabel(kind: SourceKind): string {
   if (kind === "video") return "Recording";
   if (kind === "image") return "Screenshot";
@@ -94,6 +117,8 @@ export default function MockupStagePiece() {
   const ready = status === "ready";
   const canExport = ready && job === null;
   const stageStyle = useMemo(() => stageCss(settings.background), [settings.background]);
+  const tone = backgroundById(settings.background).dark ? "dark" : "light";
+  const wall = settings.scene === "wall";
 
   // Mount the renderer once. Everything else flows through imperative updates.
   useEffect(() => {
@@ -153,24 +178,31 @@ export default function MockupStagePiece() {
         ...current,
         scene,
         rotation: preset.rotation,
-        tilt:
-          scene === "flat"
-            ? preset.tilt
-            : Math.max(preset.tilt, DEVICE_TILT[current.device]),
+        tilt: tiltFor(scene, current.device),
       }));
     },
     [],
   );
 
   const pickDevice = useCallback((device: DeviceId) => {
-    setSettings((current) => ({
-      ...current,
-      device,
-      tilt:
-        current.scene === "flat"
-          ? current.tilt
-          : Math.max(sceneById(current.scene).tilt, DEVICE_TILT[device]),
-    }));
+    setSettings((current) => {
+      // The wall is a fixed trio, so choosing hardware leaves it for the hero shot.
+      if (current.scene === "wall") {
+        const hero = sceneById("hero");
+        return {
+          ...current,
+          device,
+          scene: "hero",
+          rotation: hero.rotation,
+          tilt: tiltFor("hero", device),
+        };
+      }
+      return {
+        ...current,
+        device,
+        tilt: current.scene === "flat" ? current.tilt : tiltFor(current.scene, device),
+      };
+    });
   }, []);
 
   const handleFiles = useCallback(
@@ -235,14 +267,22 @@ export default function MockupStagePiece() {
     if (!engine || !canvas || job !== null) return;
     setJob("video");
     setProgress(0);
-    engine.beginOrbitCapture(RECORD_SECONDS, cameraPreset);
     try {
-      const { blob, ext } = await recordCanvas(canvas, RECORD_SECONDS, {
-        fps: 30,
-        bitrate: 8_000_000,
-        onProgress: (value) => setProgress(value),
-      });
-      downloadBlob(blob, exportFilename(settings.device, ext, 1));
+      // A heavily loaded machine can starve the encoder and hand back an empty clip, so try twice.
+      let clip: { blob: Blob; ext: "webm" | "mp4" } | null = null;
+      for (let attempt = 0; attempt < 2 && !clip; attempt += 1) {
+        engine.beginOrbitCapture(RECORD_SECONDS, cameraPreset);
+        const result = await recordCanvas(canvas, RECORD_SECONDS, {
+          fps: 30,
+          bitrate: 8_000_000,
+          onProgress: (value) => setProgress(value),
+        });
+        engine.endOrbitCapture();
+        if (result.blob.size > 0) clip = result;
+      }
+      if (!clip) throw new Error("The browser produced an empty clip. Try again.");
+      const { blob, ext } = clip;
+      saveClip(blob, exportFilename(settings.device, ext, 1));
       say(ext === "mp4" ? "MP4 orbit saved" : "WebM orbit saved");
     } catch (error) {
       say(error instanceof Error ? error.message : "This browser could not record the stage.");
@@ -274,30 +314,32 @@ export default function MockupStagePiece() {
     const preset = sceneById(settings.scene);
     patch({
       rotation: preset.rotation,
-      tilt:
-        settings.scene === "flat"
-          ? preset.tilt
-          : Math.max(preset.tilt, DEVICE_TILT[settings.device]),
+      tilt: tiltFor(settings.scene, settings.device),
     });
   }, [patch, settings.device, settings.scene]);
 
   const stage = (
-    <div className="ms-stage" data-bg={settings.background} style={stageStyle} ref={stageEl}>
+    <div
+      className="ms-stage"
+      data-bg={settings.background}
+      data-tone={tone}
+      style={stageStyle}
+      ref={stageEl}
+    >
       <canvas
         ref={canvasRef}
         className="ms-canvas"
         data-ready={ready}
         tabIndex={0}
         role="img"
-        aria-label={`${device.label} mockup on a lit studio stage. Drag to orbit. Use arrow keys to rotate and tilt, Home to reset.`}
+        aria-label={`${wall ? "Laptop and two phones" : `${device.label} mockup`} on a lit studio stage. Drag to orbit. Use arrow keys to rotate and tilt, Home to reset.`}
       />
-      <div className="ms-vignette" aria-hidden="true" />
 
       <div className="ms-hud ms-hud--top" aria-hidden="true">
-        <span className="ms-kicker">Studio</span>
-        <strong>{device.label}</strong>
+        <span className="ms-kicker">{wall ? "Studio wall" : "Studio"}</span>
+        <strong>{wall ? "Laptop + phones" : device.label}</strong>
         <span className="ms-meta">
-          {device.screenLabel} · {settings.fit === "fit" ? "Fit" : "Fill"}
+          {wall ? "14 in · 6.7 in" : device.screenLabel} · {settings.fit === "fit" ? "Fit" : "Fill"}
         </span>
       </div>
 
@@ -407,9 +449,11 @@ export default function MockupStagePiece() {
           onChange={(value) => patch({ material: value as MaterialId })}
         />
         <p className="ms-note">
-          {settings.scene === "duo"
-            ? `Duo places a ${secondary.label.toLowerCase()} behind the ${device.label.toLowerCase()}, sharing the same screen.`
-            : "The browser window includes a drawn chrome bar. The laptop lid opens on a spring."}
+          {wall
+            ? "The studio wall is a fixed set: a laptop and two phones. Choosing hardware here moves you to the Hero scene."
+            : settings.scene === "duo"
+              ? `Duo places a ${secondary.label.toLowerCase()} behind the ${device.label.toLowerCase()}, sharing the same screen.`
+              : "The browser window includes a drawn chrome bar. The laptop lid opens on a spring."}
         </p>
       </Group>
 
@@ -418,8 +462,9 @@ export default function MockupStagePiece() {
           label="Scene"
           value={settings.scene}
           options={[
+            { value: "wall" as SceneId, label: "Wall" },
             { value: "hero" as SceneId, label: "Hero" },
-            { value: "flat" as SceneId, label: "Flat lay" },
+            { value: "flat" as SceneId, label: "Flat" },
             { value: "duo" as SceneId, label: "Duo" },
             { value: "orbit" as SceneId, label: "Orbit" },
           ]}

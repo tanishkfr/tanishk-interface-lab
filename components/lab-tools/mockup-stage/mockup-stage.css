@@ -34,15 +34,6 @@
   outline-offset: -5px;
 }
 
-.ms-vignette {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(120% 95% at 50% 42%, transparent 54%, rgba(28, 26, 20, 0.17) 100%),
-    linear-gradient(180deg, rgba(255, 252, 244, 0.16), transparent 26%);
-}
-
 /* ── stage HUD ─────────────────────────────────────────────── */
 
 .ms-hud {
@@ -335,4 +326,30 @@
   .ms-record-track i {
     transition: none;
   }
+}
+
+/* ── dark grounds flip the stage chrome ───────────────────────── */
+
+.ms-stage[data-tone="dark"] .ms-hud--bottom {
+  color: rgba(246, 244, 236, 0.74);
+  text-shadow: 0 1px 12px rgba(10, 8, 24, 0.5);
+}
+.ms-stage[data-tone="dark"] .ms-hud--top,
+.ms-stage[data-tone="dark"] .ms-reset {
+  background: rgba(20, 14, 44, 0.46);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #f6f4ec;
+  box-shadow:
+    0 14px 30px -18px rgba(8, 4, 24, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.ms-stage[data-tone="dark"] .ms-kicker,
+.ms-stage[data-tone="dark"] .ms-meta {
+  color: rgba(246, 244, 236, 0.66);
+}
+.ms-stage[data-tone="dark"] .ms-reset:hover {
+  background: rgba(36, 26, 72, 0.62);
+}
+.ms-stage[data-tone="dark"] .ms-canvas:focus-visible {
+  outline-color: #f6f4ec;
 }

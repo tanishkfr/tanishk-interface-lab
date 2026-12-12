@@ -25,6 +25,8 @@ export interface DeviceSpec {
   body: DeviceBody;
   /** The lit picture area, in world units. Aspect must match screen width / height. */
   screen: { width: number; height: number };
+  /** Corner radius of the lit picture area, so the glass reads as rounded. */
+  screenRadius: number;
   notch: NotchKind;
   buttons: boolean;
   /** Approximate extents used to frame the camera and size the contact shadow. */
@@ -37,8 +39,9 @@ export const DEVICES: readonly DeviceSpec[] = [
     label: "Phone",
     family: "phone",
     screenLabel: "6.7 in · 19.5:9",
-    body: { width: 1.5, height: 3.08, depth: 0.19, radius: 0.22 },
-    screen: { width: 1.36, height: 2.947 },
+    body: { width: 1.5, height: 3.08, depth: 0.19, radius: 0.235 },
+    screen: { width: 1.4, height: 2.98 },
+    screenRadius: 0.185,
     notch: "island",
     buttons: true,
     framing: { width: 1.5, height: 3.08, radius: 1.78 },
@@ -48,8 +51,9 @@ export const DEVICES: readonly DeviceSpec[] = [
     label: "Tablet",
     family: "tablet",
     screenLabel: "11 in · 3:4",
-    body: { width: 2.32, height: 3.02, depth: 0.13, radius: 0.17 },
-    screen: { width: 2.12, height: 2.827 },
+    body: { width: 2.32, height: 3.02, depth: 0.12, radius: 0.17 },
+    screen: { width: 2.2, height: 2.9 },
+    screenRadius: 0.11,
     notch: "camera",
     buttons: true,
     framing: { width: 2.32, height: 3.02, radius: 1.98 },
@@ -59,8 +63,9 @@ export const DEVICES: readonly DeviceSpec[] = [
     label: "Laptop",
     family: "laptop",
     screenLabel: "14 in · 16:10",
-    body: { width: 3.6, height: 2.45, depth: 0.12, radius: 0.07 },
-    screen: { width: 3.28, height: 2.05 },
+    body: { width: 3.6, height: 2.45, depth: 0.12, radius: 0.1 },
+    screen: { width: 3.4, height: 2.125 },
+    screenRadius: 0.035,
     notch: "notch",
     buttons: false,
     framing: { width: 3.6, height: 2.55, radius: 2.24 },
@@ -72,6 +77,7 @@ export const DEVICES: readonly DeviceSpec[] = [
     screenLabel: "Window · 5:3",
     body: { width: 4.3, height: 2.95, depth: 0.09, radius: 0.12 },
     screen: { width: 4.06, height: 2.44 },
+    screenRadius: 0.03,
     notch: "none",
     buttons: false,
     framing: { width: 4.3, height: 2.95, radius: 2.66 },
@@ -83,6 +89,7 @@ export const DEVICES: readonly DeviceSpec[] = [
     screenLabel: "Card · 16:10",
     body: { width: 3.2, height: 2.2, depth: 0.08, radius: 0.18 },
     screen: { width: 2.9, height: 1.8125 },
+    screenRadius: 0.11,
     notch: "none",
     buttons: false,
     framing: { width: 3.2, height: 2.2, radius: 1.99 },
@@ -130,48 +137,54 @@ export interface MaterialSpec {
   clearcoatRoughness: number;
   /** Whether browser chrome and keyboard decks should use their dark variant. */
   dark: boolean;
+  /** Frosted rear glass colour that sits with the metal frame. */
+  back: string;
 }
 
 export const MATERIALS: readonly MaterialSpec[] = [
   {
     id: "titanium",
     label: "Titanium",
-    color: "#b5afa3",
-    metalness: 0.7,
-    roughness: 0.32,
-    clearcoat: 0.3,
-    clearcoatRoughness: 0.3,
+    color: "#9a958c",
+    metalness: 1,
+    roughness: 0.36,
+    clearcoat: 0,
+    clearcoatRoughness: 0.4,
     dark: true,
+    back: "#8f8a83",
   },
   {
     id: "black",
     label: "Black",
-    color: "#191a1d",
-    metalness: 0.68,
-    roughness: 0.34,
-    clearcoat: 0.4,
-    clearcoatRoughness: 0.2,
+    color: "#303136",
+    metalness: 1,
+    roughness: 0.4,
+    clearcoat: 0,
+    clearcoatRoughness: 0.4,
     dark: true,
+    back: "#1b1c1f",
   },
   {
     id: "silver",
     label: "Silver",
-    color: "#d7d8d4",
-    metalness: 0.94,
-    roughness: 0.24,
-    clearcoat: 0.15,
-    clearcoatRoughness: 0.3,
+    color: "#c4c6c8",
+    metalness: 1,
+    roughness: 0.3,
+    clearcoat: 0,
+    clearcoatRoughness: 0.4,
     dark: false,
+    back: "#cfd0d1",
   },
   {
     id: "white",
     label: "White",
-    color: "#f1efe8",
-    metalness: 0.16,
-    roughness: 0.42,
-    clearcoat: 0.62,
-    clearcoatRoughness: 0.24,
+    color: "#d9d5cc",
+    metalness: 0.92,
+    roughness: 0.4,
+    clearcoat: 0,
+    clearcoatRoughness: 0.4,
     dark: false,
+    back: "#e7e4de",
   },
 ];
 
