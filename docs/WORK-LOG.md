@@ -18,3 +18,9 @@
 **Next step.** Owner to look at the pieces on a real GPU (Particle Portrait, Ink, Audio Terrain, Depth Photo were only run on software WebGL), then authorize push/deploy.
 
 **Workspace record.** `.aiw/lab-v2` in this project (mission init, contracts: typecheck, lint, test); no separate record under `C:\AI Workspace\missions`.
+
+## 2026-12-12 — Lab V2 polish pass
+- Feedback round: pastel-framed previews for every piece, Skills in footer, new skills reader UI, calmer Liquid Glass / Scroll Theater demo sites, hi-fi Thought Matrix, Exploded View, Palette Forge, Depth Photo (real photo), Mockup Stage studio scene, tamer ASCII Maker / Motion Bench / Audio Terrain defaults.
+- Kit fix: `.lk-stage` now fills its grid column (aspect-ratio + min-height was widening it under the panel).
+- Verified: lint 0 errors, tsc clean, `pnpm test` 468 pass, `pnpm build` ok.
+- Not pushed/deployed (needs `AUTHORIZE`). Record: C:\AI Workspace\missions\
