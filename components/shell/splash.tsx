@@ -1,93 +1,113 @@
 "use client";
-import { useEffect, useState, type CSSProperties } from "react";
-
-export type SplashPiece = { slug: string; name: string };
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 const WORD = "LAB/".split("");
-const FRAME_MS = 85;
-const START_MS = 280;
+const at = (i: number) => 70 + i * 270;
+const len = (l: string) => (l === "/" ? 180 : 250);
+const INTRO_MS = 1900;
+const FLY_MS = 950;
 
 /** Inline, runs before paint: decide whether the splash plays this session. */
 export const splashGate = `try{var d=document.documentElement;if(sessionStorage.getItem("lab-splash")||matchMedia("(prefers-reduced-motion: reduce)").matches){d.dataset.splash="skip"}else{d.dataset.splash="on"}}catch(e){document.documentElement.dataset.splash="skip"}`;
 
 /**
- * The letters are windows. They flick through every piece in the Lab (real
- * captures), the counter ticks in step, the slash lights up, and a shutter
- * closes to reveal the site. Plays once a session; a click skips it.
+ * Two inks register on paper, then the wordmark glides into the hero's own
+ * slot while the paper dissolves. The hero underneath is already in the same
+ * state, so the hand-off is not a cut: the splash simply becomes the page.
  */
-export function Splash({ pieces }: { pieces: SplashPiece[] }) {
+export function Splash({ total }: { total: number }) {
   const [gone, setGone] = useState(false);
-  const [frame, setFrame] = useState(0);
-  const total = pieces.length;
+  const root = useRef<HTMLDivElement>(null);
+  const art = useRef<SVGSVGElement>(null);
+  const counter = useRef<HTMLSpanElement>(null);
+  const bar = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (document.documentElement.dataset.splash !== "on") return;
+    const html = document.documentElement;
+    if (html.dataset.splash !== "on") return;
     try { sessionStorage.setItem("lab-splash", "1"); } catch {}
-    let n = 0;
-    let interval: ReturnType<typeof setInterval> | undefined;
-    const begin = setTimeout(() => {
-      interval = setInterval(() => {
-        n += 1;
-        setFrame(Math.min(n, total - 1));
-        if (n >= total - 1) clearInterval(interval);
-      }, FRAME_MS);
-    }, START_MS);
-    const done = setTimeout(() => {
-      document.documentElement.dataset.splash = "skip";
+    let raf = 0;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / (INTRO_MS - 150));
+      const eased = 1 - Math.pow(1 - t, 3);
+      if (counter.current) counter.current.textContent = String(Math.round(eased * total)).padStart(2, "0");
+      if (bar.current) bar.current.style.transform = `scaleX(${eased})`;
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+
+    const finish = () => {
+      html.dataset.splash = "skip";
+      window.dispatchEvent(new Event("lab-splash-done"));
       setGone(true);
-    }, START_MS + total * FRAME_MS + 1500);
-    return () => { clearTimeout(begin); clearInterval(interval); clearTimeout(done); };
+    };
+
+    timers.push(
+      setTimeout(() => {
+        const svg = art.current;
+        const target = document.querySelector<SVGSVGElement>(".living-wordmark .wm-svg");
+        const rootEl = root.current;
+        if (!svg || !rootEl) return finish();
+        const bg = rootEl.querySelector<HTMLElement>(".splash-bg");
+        const chrome = rootEl.querySelectorAll<HTMLElement>(".splash-top, .splash-bottom, .splash-line");
+        chrome.forEach((el) => el.animate([{ opacity: 0.8 }, { opacity: 0 }], { duration: 300, fill: "forwards", easing: "ease" }));
+        if (!target) {
+          // Not the home page: a plain, soft dissolve.
+          rootEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, fill: "forwards", easing: "ease" }).finished.then(finish);
+          return;
+        }
+        const from = svg.getBoundingClientRect();
+        const to = target.getBoundingClientRect();
+        const scale = to.width / from.width;
+        svg.style.transformOrigin = "0 0";
+        svg.animate(
+          [
+            { transform: "translate(0px, 0px) scale(1)" },
+            { transform: `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${scale})` },
+          ],
+          { duration: FLY_MS, fill: "forwards", easing: "cubic-bezier(0.76, 0, 0.18, 1)" },
+        );
+        bg?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FLY_MS - 150, delay: 150, fill: "forwards", easing: "ease-in-out" });
+        timers.push(
+          setTimeout(() => {
+            // Reveal the hero under the splash, let it paint, then retire the splash.
+            html.dataset.splash = "landed";
+            requestAnimationFrame(() => requestAnimationFrame(finish));
+          }, FLY_MS + 30),
+        );
+      }, INTRO_MS),
+    );
+    return () => { cancelAnimationFrame(raf); timers.forEach(clearTimeout); };
   }, [total]);
 
   if (gone) return null;
   const skip = () => {
     document.documentElement.dataset.splash = "skip";
+    window.dispatchEvent(new Event("lab-splash-done"));
     setGone(true);
   };
-  const exitDelay = `${(START_MS + total * FRAME_MS + 300) / 1000}s`;
-  const current = pieces[frame];
+  const letters = (cls: string) =>
+    WORD.map((l, i) => (
+      <text key={i} className={cls} x={at(i)} y="355" textLength={len(l)} lengthAdjust="spacingAndGlyphs" style={{ "--letter": i } as CSSProperties}>{l}</text>
+    ));
   return (
-    <div className="splash" aria-hidden="true" onClick={skip} style={{ "--exit": exitDelay, "--lit": `${(START_MS + total * FRAME_MS) / 1000}s` } as CSSProperties}>
+    <div className="splash" ref={root} aria-hidden="true" onClick={skip}>
+      <div className="splash-bg" />
       <div className="splash-top">
         <span>Interface Lab</span>
         <span>An internet playground</span>
       </div>
-      <svg className="splash-svg" viewBox="0 0 1200 440">
-        <defs>
-          <clipPath id="splash-clip">
-            {WORD.slice(0, 3).map((l, i) => (
-              <text key={i} x={70 + i * 270} y="355" textLength="250" lengthAdjust="spacingAndGlyphs">{l}</text>
-            ))}
-          </clipPath>
-        </defs>
-        <g clipPath="url(#splash-clip)" className="splash-window">
-          <rect width="1200" height="440" fill="#f3f1e8" />
-          {pieces.map((p, i) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <image
-              key={p.slug}
-              href={`/previews/${p.slug}.jpg`}
-              width="1200"
-              height="440"
-              preserveAspectRatio="xMidYMid slice"
-              style={{ display: i === frame ? "inline" : "none" }}
-            />
-          ))}
-        </g>
-        <g className="splash-outline">
-          {WORD.slice(0, 3).map((l, i) => (
-            <text key={i} x={70 + i * 270} y="355" textLength="250" lengthAdjust="spacingAndGlyphs">{l}</text>
-          ))}
-        </g>
-        <text className="splash-slash" x={70 + 3 * 270} y="355" textLength="180" lengthAdjust="spacingAndGlyphs">/</text>
+      <svg className="splash-svg" ref={art} viewBox="0 0 1200 440">
+        <g className="splash-ink splash-blue">{letters("splash-t")}</g>
+        <g className="splash-ink splash-pink">{letters("splash-t")}</g>
       </svg>
       <div className="splash-bottom">
-        <span className="splash-name">{current?.name}</span>
-        <span className="splash-count">{String(frame + 1).padStart(2, "0")} / {total}</span>
+        <span>Setting up the lab</span>
+        <span className="splash-count"><span ref={counter}>00</span> / {total}</span>
       </div>
-      <div className="splash-ticks">
-        {pieces.map((p, i) => <i key={p.slug} className={i <= frame ? "on" : ""} />)}
-      </div>
+      <i className="splash-line" ref={bar} />
     </div>
   );
 }

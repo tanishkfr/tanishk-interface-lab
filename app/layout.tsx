@@ -61,7 +61,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: splashGate }} />
       </head>
       <body>
-        <Splash pieces={projects.filter((p) => p.category !== "Software").map((p) => ({ slug: p.slug, name: p.name }))} />
+        <Splash total={projects.filter((p) => p.category !== "Software").length} />
         <SiteFrame
           header={
             <>

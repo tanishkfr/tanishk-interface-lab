@@ -1,22 +1,23 @@
-/* Splash: the letters are windows onto the work. Plays once per session. */
-.splash { position: fixed; inset: 0; z-index: 200; background: #23241f; color: #f3f1e8; display: grid; grid-template-rows: auto 1fr auto auto; padding: clamp(20px, 3vw, 40px); gap: 16px; animation: splash-shutter 0.75s cubic-bezier(0.76, 0, 0.24, 1) var(--exit, 2.2s) both; }
+/* Splash: two inks register on paper, then the wordmark glides into the hero.
+   The paper matches the page, so the dissolve reads as the site arriving. */
+.splash { position: fixed; inset: 0; z-index: 200; display: grid; grid-template-rows: auto 1fr auto; padding: clamp(20px, 3vw, 40px); color: #23241f; pointer-events: auto; animation: splash-failsafe 0.01s linear 7s forwards; }
+.splash-bg { position: absolute; inset: 0; background: #f1efe5; z-index: -1; }
 html[data-splash="skip"] .splash { display: none; }
 html[data-splash="on"] body { overflow: hidden; }
+/* the hero waits underneath, already settled, until the splash lands on it */
+html[data-splash="on"] .living-wordmark .wm-svg { visibility: hidden; }
 .splash-top, .splash-bottom { display: flex; justify-content: space-between; font: 400 11px/1 var(--font-lab-mono), monospace; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0; animation: splash-fade 0.5s ease 0.15s forwards; }
 .splash-bottom { font-size: 12px; }
-.splash-count { font-variant-numeric: tabular-nums; color: #e5e94b; }
-.splash-svg { align-self: center; justify-self: center; width: min(92vw, 1260px); max-height: 60vh; height: auto; overflow: visible; animation: splash-in 0.7s cubic-bezier(0.2, 1, 0.3, 1) both; }
-.splash-svg text { font-family: var(--lab-expressive); font-size: 390px; }
-.splash-outline text { fill: none; stroke: #f3f1e8; stroke-width: 2px; opacity: 0.9; }
-.splash-slash { fill: #e5e94b; transform-box: fill-box; transform-origin: center; animation: splash-slash 0.9s cubic-bezier(0.3, 1.4, 0.5, 1) 0.15s both; }
-.splash-window { animation: splash-lit 0.25s ease var(--lit, 1.9s) both; }
-.splash-ticks { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; height: 14px; opacity: 0; animation: splash-fade 0.5s ease 0.25s forwards; }
-.splash-ticks i { background: #ffffff1f; transition: background 0.1s; }
-.splash-ticks i.on { background: #e5e94b; }
-@keyframes splash-in { from { transform: scale(0.94); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes splash-slash { from { transform: translateY(40px) rotate(-14deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.splash-count { font-variant-numeric: tabular-nums; }
+.splash-line { position: absolute; left: 0; bottom: 0; right: 0; height: 3px; background: #23241f; transform-origin: left; transform: scaleX(0); opacity: 0.8; }
+.splash-svg { grid-row: 2; align-self: center; justify-self: center; width: min(92vw, 1180px); height: auto; overflow: visible; }
+.splash-t { font-family: var(--lab-expressive); font-size: 390px; font-weight: 400; transform-box: fill-box; transform-origin: center; }
+.splash-blue .splash-t { fill: #3a5cff; animation: splash-blue 1.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--letter) * 90ms); }
+.splash-pink { transform: translate(11px, 8px); }
+.splash-pink .splash-t { fill: #ff5fa0; animation: splash-pink 1.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--letter) * 90ms + 120ms); }
+.splash-ink { mix-blend-mode: multiply; }
+@keyframes splash-blue { from { transform: translate(-46px, 22px) rotate(-3deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes splash-pink { from { transform: translate(52px, -26px) rotate(3deg); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes splash-fade { to { opacity: 0.8; } }
-@keyframes splash-lit { to { filter: saturate(1.25) contrast(1.05); } }
-/* shutter: the screen closes to a line at the centre, then goes */
-@keyframes splash-shutter { 0% { clip-path: inset(0 0 0 0); } 85% { clip-path: inset(49.6% 0 49.6% 0); opacity: 1; } 100% { clip-path: inset(50% 0 50% 0); opacity: 0; visibility: hidden; } }
+@keyframes splash-failsafe { to { visibility: hidden; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .splash { display: none; } }

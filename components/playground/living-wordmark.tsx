@@ -399,7 +399,8 @@ export function HeroPress() {
     let visible = true;
     const update = () => {
       clearInterval(timer);
-      if (visible && !document.hidden && !media.matches)
+      const waiting = document.documentElement.dataset.splash === "on";
+      if (visible && !document.hidden && !media.matches && !waiting)
         timer = setInterval(() => {
           if (!media.matches && visible && !document.hidden)
             setEdition((n) => (n + 1) % editions.length);
@@ -412,12 +413,14 @@ export function HeroPress() {
     if (root.current) observer.observe(root.current);
     media.addEventListener("change", update);
     document.addEventListener("visibilitychange", update);
+    window.addEventListener("lab-splash-done", update);
     update();
     return () => {
       clearInterval(timer);
       observer.disconnect();
       media.removeEventListener("change", update);
       document.removeEventListener("visibilitychange", update);
+      window.removeEventListener("lab-splash-done", update);
     };
   }, []);
   const name = editions[edition];
