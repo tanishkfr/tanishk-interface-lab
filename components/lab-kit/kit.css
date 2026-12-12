@@ -83,6 +83,7 @@
 }
 .lk-stage {
   position: relative;
+  min-width: 0;
   border-radius: var(--lk-radius);
   overflow: hidden;
   min-height: min(72vh, 680px);
@@ -127,6 +128,7 @@
 }
 @media (min-width: 1021px) {
   .lk-stage {
+    width: 100%;
     aspect-ratio: var(--lk-stage-ratio, auto);
   }
 }
