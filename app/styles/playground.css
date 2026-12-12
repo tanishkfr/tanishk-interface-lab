@@ -408,8 +408,8 @@ p {
 .exhibit-medium {
   position: absolute;
   left: 20px;
-  bottom: 20px;
-  top: auto;
+  top: 18px;
+  bottom: auto;
   font-size: 11px;
   z-index: 2;
   max-width: calc(100% - 100px);
@@ -1281,15 +1281,34 @@ p {
 }
 
 /* Lab v2 card art: a captured still of the piece's own stage */
+/* Framed like a product shot: the whole stage as a window on the piece's own colour. */
+.exhibit-art:has(.project-art-image) {
+  container-type: size;
+  background-image:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.28), transparent 60%),
+    radial-gradient(90% 60% at 50% 100%, rgba(0, 0, 0, 0.12), transparent 70%);
+}
 .project-art-image {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  left: 50%;
+  top: 50%;
+  width: min(88%, calc((100cqh - 120px) * 1.54));
+  aspect-ratio: 998 / 648;
+  height: auto;
   object-fit: cover;
   display: block;
-  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 2px 4px rgba(0, 0, 0, 0.12),
+    0 22px 50px -12px rgba(0, 0, 0, 0.45);
+  transform: translate(-50%, -50%);
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.5s;
 }
 .exhibit-link:hover .project-art-image {
-  transform: scale(1.035);
+  transform: translate(-50%, calc(-50% - 6px)) scale(1.02);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.18),
+    0 4px 8px rgba(0, 0, 0, 0.12),
+    0 34px 64px -14px rgba(0, 0, 0, 0.5);
 }

@@ -26,8 +26,9 @@ export function SiteFooter() {
           {[
             ["01", "Experiments", "/experiments", "Follow a strange idea."],
             ["02", "Tools", "/tools", "Make something of your own."],
-            ["03", "Components", "/components", "Take a detail with you."],
-            ["04", "Software", "/software", "See what leaves the lab."],
+            ["03", "Skills", "/skills", "Teach your agent a craft."],
+            ["04", "Components", "/components", "Take a detail with you."],
+            ["05", "Software", "/software", "See what leaves the lab."],
           ].map(([n, title, url, description]) => (
             <Link href={url} key={url}>
               <span>{n}</span>

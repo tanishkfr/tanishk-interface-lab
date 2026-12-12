@@ -22,8 +22,9 @@ for (const slug of only.length ? only : SLUGS) {
   try {
     await page.goto(`${base}/play/${slug}`, { waitUntil: "networkidle" });
     await page.waitForTimeout(WAIT[slug] ?? 3500);
+    await page.addStyleTag({ content: "nextjs-portal,[data-nextjs-toast],[data-next-badge-root]{display:none!important}" });
     const stage = page.locator(".lk-stage").first();
-    await stage.screenshot({ path: `public/previews/${slug}.jpg`, type: "jpeg", quality: 82 });
+    await stage.screenshot({ path: `public/previews/${slug}.jpg`, type: "jpeg", quality: 85 });
     console.log("ok", slug);
   } catch (e) {
     console.log("FAIL", slug, String(e).split("\n")[0]);
