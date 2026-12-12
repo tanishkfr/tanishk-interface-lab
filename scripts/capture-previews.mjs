@@ -11,7 +11,9 @@ const SLUGS = [
   "particle-portrait", "audio-terrain", "kinetic-type", "scroll-theater", "depth-photo",
   "motion-bench", "gradient-studio", "type-lab", "palette-forge", "mockup-stage", "surface-lab",
 ];
-const WAIT = { "particle-portrait": 9000, ink: 5000, "exploded-view": 4500, "thought-matrix": 12000 };
+const WAIT = { "particle-portrait": 9000, ink: 5000, "exploded-view": 14000, "thought-matrix": 12000 };
+// Pieces that populate after a slow first frame: wait for this selector before the still.
+const READY = { "exploded-view": ".ev-labels > *" };
 mkdirSync("public/previews", { recursive: true });
 const browser = await chromium.launch({
   args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist",
@@ -22,6 +24,10 @@ for (const slug of only.length ? only : SLUGS) {
   try {
     await page.goto(`${base}/play/${slug}`, { waitUntil: "networkidle" });
     await page.waitForTimeout(WAIT[slug] ?? 3500);
+    if (READY[slug]) {
+      await page.locator(READY[slug]).first().waitFor({ timeout: 60000 });
+      await page.waitForTimeout(2500);
+    }
     await page.addStyleTag({ content: "nextjs-portal,[data-nextjs-toast],[data-next-badge-root]{display:none!important}" });
     const stage = page.locator(".lk-stage").first();
     await stage.screenshot({ path: `public/previews/${slug}.jpg`, type: "jpeg", quality: 85 });
