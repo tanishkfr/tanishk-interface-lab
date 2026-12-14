@@ -1,0 +1,129 @@
+/* ============================================================
+   HOW IT'S BUILT — a short systems note on the component registry
+   ============================================================ */
+
+.hib-body {
+  max-width: 72ch;
+}
+
+.hib-body .code-block {
+  margin: 18px 0 24px;
+}
+
+.hib-body .code-block code,
+.hib-body .code-block code span {
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+.hib-command {
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius);
+  background: var(--lab-surface);
+  padding: 12px 14px;
+  margin: 0 0 18px;
+}
+
+.hib-command code {
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.hib-note {
+  margin: 20px 0;
+  padding: 14px 18px;
+  border-left: 3px solid var(--lab-acid);
+  background: var(--lab-surface-soft);
+}
+
+.hib-note p {
+  margin: 0 0 8px;
+  color: var(--lab-ink);
+  font-size: var(--lab-text-lg);
+}
+
+.hib-note cite {
+  font-family: var(--lab-font-mono);
+  font-size: var(--lab-text-xs);
+  font-style: normal;
+  letter-spacing: 0.04em;
+  color: var(--lab-muted);
+}
+
+.hib-todo {
+  border: 1px dashed var(--lab-line-strong);
+  border-radius: var(--lab-radius-sm);
+  padding: 10px 14px;
+  background: var(--lab-surface);
+  font-family: var(--lab-font-mono);
+  font-size: var(--lab-text-sm) !important;
+  color: var(--lab-ink-soft) !important;
+}
+
+.hib-flow {
+  list-style: none;
+  padding: 0;
+  margin: 22px 0 26px;
+  display: grid;
+  gap: 16px;
+}
+
+.hib-flow li {
+  margin: 0;
+}
+
+.hib-flow a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  height: 100%;
+  border: 1px solid var(--lab-line);
+  border-radius: var(--lab-radius);
+  overflow: hidden;
+  background: var(--lab-surface);
+}
+
+.hib-flow img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 8 / 5;
+  object-fit: cover;
+  border-bottom: 1px solid var(--lab-line-soft);
+}
+
+.hib-flow-copy {
+  display: grid;
+  gap: 3px;
+  padding: 12px 14px 14px;
+}
+
+.hib-flow-copy strong {
+  font-size: var(--lab-text-base);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.hib-flow-copy small {
+  font-family: var(--lab-font-mono);
+  font-size: var(--lab-text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--lab-faint);
+}
+
+.hib-flow-copy span {
+  font-size: var(--lab-text-sm);
+  line-height: 1.5;
+  color: var(--lab-muted);
+}
+
+.hib-flow a:hover {
+  border-color: var(--lab-line-strong);
+}
+
+@media (min-width: 46rem) {
+  .hib-flow {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

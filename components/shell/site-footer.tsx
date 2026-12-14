@@ -50,6 +50,7 @@ export function SiteFooter() {
             Open by nature.
           </span>
           <Link href="/about">About this place</Link>
+          <Link href="/how-its-built">How it&apos;s built</Link>
           <a href="https://tanishk.me" target="_blank" rel="noreferrer">
             tanishk.me <Icon width="14" height="14" />
           </a>
