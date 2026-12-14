@@ -128,9 +128,12 @@ export function ProjectCard({
 }
 export function PlaygroundHome({
   components,
+  componentCount,
   skills = [],
 }: {
   components: ComponentEntry[];
+  /** Total in the full registry; the homepage list itself is the curated subset. */
+  componentCount: number;
   skills?: { slug: string; name: string; tagline: string }[];
 }) {
   const [view, setView] = useState<"gallery" | "index">("gallery");
@@ -217,7 +220,7 @@ export function PlaygroundHome({
                       ? listed.filter((p) => p.category === "Experiment").length
                       : f === "Tools"
                         ? listed.filter((p) => p.category === "Tool").length
-                        : components.length}
+                        : `${components.length} of ${componentCount}`}
                 </sup>
               </button>
             ))}
@@ -348,7 +351,7 @@ export function PlaygroundHome({
                     <em>Considered in detail.</em>
                   </h2>
                   <p>
-                    {components.length} components for the moments between
+                    {componentCount} components for the moments between
                     clicks.
                     <br />
                     Real previews. Source included. Yours to make your own.

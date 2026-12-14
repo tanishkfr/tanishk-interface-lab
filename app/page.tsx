@@ -1,5 +1,5 @@
 import { PlaygroundHome } from "@/components/playground/home";
-import { homeExperiments } from "@/lib/registry/experiments";
+import { experimentCount, homeExperiments } from "@/lib/registry/experiments";
 import { skills } from "@/lib/skills/registry";
 
 /**
@@ -10,6 +10,7 @@ import { skills } from "@/lib/skills/registry";
 export default function Home() {
   return (
     <PlaygroundHome
+      componentCount={experimentCount}
       skills={skills.map((k) => ({ slug: k.slug, name: k.name, tagline: k.tagline }))}
       components={homeExperiments().map((e) => ({
         slug: e.slug,
