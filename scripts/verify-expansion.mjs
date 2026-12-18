@@ -28,12 +28,10 @@ await mkdir(SHOTS, { recursive: true });
 const NEW_SLUGS = [
   "continuity-tabs",
   "chapter-rail",
-  "elastic-sheet",
   "reflow-grid",
   "spring-disclosure",
   "quiet-status-stack",
   "liquid-segmented",
-  "focus-frame",
   "edge-reveal",
   "number-drift",
   "shared-moment-gallery",
@@ -46,19 +44,13 @@ const ORIGINAL_HOME = [
   "inverted-cursor",
   "adaptive-composer",
   "agent-review",
-  "evidence-source",
   "spatial-command",
-  "morphing-metadata",
-  "contextual-dock",
   "hold-to-confirm",
   "progressive-action",
   "trace-trail",
   "focus-stack",
   "inline-diff",
   "lens-reveal",
-  "undo-window",
-  "permission-scope",
-  "failure-recovery",
   "scrub-number",
 ];
 
@@ -332,57 +324,6 @@ frame = await openDetail(page, "chapter-rail");
 }
 await check("Chapter Rail: scroll tracking and native anchors", () => {});
 
-frame = await openDetail(page, "elastic-sheet");
-{
-  const open = frame.getByRole("button", { name: /^Filters/ });
-  await open.click();
-  const dialog = frame.getByRole("dialog");
-  await dialog.waitFor();
-  await page.waitForTimeout(140);
-  assert.ok(await dialog.isVisible(), "sheet is visible");
-  const focusedInside = await page.evaluate(() => {
-    const iframe = document.querySelector("iframe.component-preview-frame");
-    const doc = iframe.contentDocument;
-    return !!doc?.activeElement?.closest(".es-panel");
-  });
-  assert.ok(focusedInside, "focus moves into the sheet");
-  await shot(page, "elastic-sheet-open");
-  const from = frame.getByLabel("From year");
-  const to = frame.getByLabel("To year");
-  await from.fill("2025");
-  await to.fill("2022");
-  await frame.locator(".es-body").evaluate((node) => {
-    node.scrollTop = node.scrollHeight;
-  });
-  await page.waitForTimeout(120);
-  await frame.getByRole("button", { name: /^Apply/ }).click();
-  await page.waitForTimeout(180);
-  assert.ok(await frame.locator(".dm-es-error").isVisible(), "invalid range shows an error");
-  await shot(page, "elastic-sheet-error");
-  await from.fill("2022");
-  await to.fill("2025");
-  await frame.getByRole("radio", { name: "Research" }).check();
-  await frame.locator(".es-body").evaluate((node) => {
-    node.scrollTop = node.scrollHeight;
-  });
-  await page.waitForTimeout(120);
-  await frame.getByRole("button", { name: /^Apply/ }).click();
-  await dialog.waitFor({ state: "hidden" });
-  assert.equal(await frame.locator(".dm-es-card").count(), 1, "apply filters the project library");
-  assert.match((await frame.locator(".dm-es-result-count").textContent()) || "", /1 of 6/);
-  const focusReturned = await page.evaluate(() => {
-    const iframe = document.querySelector("iframe.component-preview-frame");
-    return iframe.contentDocument?.activeElement?.textContent?.includes("Filters");
-  });
-  assert.ok(focusReturned, "focus returns to the Filters trigger");
-  await open.click();
-  await dialog.waitFor();
-  await page.keyboard.press("Escape");
-  await dialog.waitFor({ state: "hidden" });
-  await shot(page, "elastic-sheet-filtered");
-}
-await check("Elastic Sheet: focus, validation, apply, escape", () => {});
-
 frame = await openDetail(page, "reflow-grid");
 {
   const framePage = previewPage(page);
@@ -480,33 +421,6 @@ frame = await openDetail(page, "liquid-segmented");
   await shot(page, "liquid-segmented");
 }
 await check("Liquid Segmented: real density change and keyboard", () => {});
-
-frame = await openDetail(page, "focus-frame");
-{
-  const email = frame.getByLabel("Contact email");
-  await email.fill("not-an-email");
-  await email.blur();
-  await page.waitForTimeout(180);
-  assert.ok(await frame.getByText(/Enter a complete email/).isVisible(), "invalid email is explained");
-  await email.fill("studio@loomandfield.co");
-  await email.blur();
-  await page.waitForTimeout(160);
-  assert.equal(await frame.getByText(/Enter a complete email/).count(), 0, "error clears when valid");
-  await frame.getByRole("button", { name: /Save changes/ }).click();
-  await page.waitForTimeout(1100);
-  assert.ok(await frame.getByText("Workspace profile saved just now.").isVisible(), "success banner appears");
-  await shot(page, "focus-frame-saved");
-  await page.getByLabel("Simulate save failure").check({ force: true });
-  await page.waitForTimeout(120);
-  await frame.getByRole("button", { name: /Save changes/ }).click();
-  await page.waitForTimeout(1100);
-  assert.ok(
-    await frame.getByText(/could not be saved/).isVisible(),
-    "simulated save failure is announced",
-  );
-  await shot(page, "focus-frame-error");
-}
-await check("Focus Frame: validation, save, failure, reset states", () => {});
 
 frame = await openDetail(page, "edge-reveal");
 {
@@ -628,22 +542,6 @@ assert.ok(
 );
 await check("Controls: Chapter Rail numbers and labels", () => {});
 
-frame = await openDetail(page, "elastic-sheet");
-controls = page.locator(".preview-controls");
-await controls.locator(".control-seg button").filter({ hasText: "Wide" }).click();
-await controls.locator(".control-seg button").filter({ hasText: "Blocked" }).click();
-await page.waitForTimeout(200);
-await frame.getByRole("button", { name: /^Filters/ }).click();
-const controlDialog = frame.getByRole("dialog");
-await controlDialog.waitFor();
-assert.equal(await frame.locator('.es-root[data-size="wide"]').count(), 1, "wide sheet option reaches the component");
-await frame.locator(".es-backdrop").click({ position: { x: 30, y: 60 } });
-await page.waitForTimeout(200);
-assert.ok(await controlDialog.isVisible(), "blocked backdrop does not dismiss");
-await page.keyboard.press("Escape");
-await controlDialog.waitFor({ state: "hidden" });
-await check("Controls: Elastic Sheet width and backdrop policy", () => {});
-
 frame = await openDetail(page, "reflow-grid");
 controls = page.locator(".preview-controls");
 const gapSlider = controls.getByRole("slider", { name: "Grid gap" });
@@ -688,20 +586,6 @@ await page.waitForTimeout(240);
 assert.equal(await frame.locator('.ls-root[data-size="sm"]').count(), 1, "size control reaches the component");
 assert.ok(await frame.getByRole("radio", { name: "Spacious" }).isDisabled(), "disabled option reaches the component");
 await check("Controls: Liquid Segmented size and disabled option", () => {});
-
-frame = await openDetail(page, "focus-frame");
-controls = page.locator(".preview-controls");
-await controls.locator(".control-seg button").filter({ hasText: "On submit" }).click();
-await page.waitForTimeout(160);
-const submitEmail = frame.getByLabel("Contact email");
-await submitEmail.fill("not-an-email");
-await submitEmail.blur();
-await page.waitForTimeout(180);
-assert.equal(await frame.getByText(/Enter a complete email/).count(), 0, "submit timing delays validation");
-await frame.getByRole("button", { name: /Save changes/ }).click();
-await page.waitForTimeout(160);
-assert.ok(await frame.getByText(/Enter a complete email/).isVisible(), "submit validation surfaces the error");
-await check("Controls: Focus Frame validation timing", () => {});
 
 frame = await openDetail(page, "edge-reveal");
 controls = page.locator(".preview-controls");

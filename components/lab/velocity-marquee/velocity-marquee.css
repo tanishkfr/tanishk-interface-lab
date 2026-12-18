@@ -1,0 +1,80 @@
+/* ============================================================
+   VELOCITY MARQUEE — self-contained styles.
+   The component writes one transform on .vmq-track; everything
+   else is static. Tokens are declared on the root.
+   ============================================================ */
+
+.vmq-root {
+  --vmq-gap: 32px;
+  --vmq-focus: #4f27e0;
+  --vmq-fade: 7%;
+
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  /* The row is as wide as its container, never as wide as its track. */
+  contain: inline-size;
+}
+
+.vmq-root[data-fade="true"] {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--vmq-fade),
+    #000 calc(100% - var(--vmq-fade)),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--vmq-fade),
+    #000 calc(100% - var(--vmq-fade)),
+    transparent
+  );
+}
+
+.vmq-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.vmq-list {
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vmq-item {
+  display: block;
+  flex: none;
+  padding-inline-end: var(--vmq-gap);
+  white-space: nowrap;
+}
+
+/* Reduced motion: a still row you can scroll, not an endless one. */
+.vmq-root[data-static="true"] {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
+.vmq-root[data-static="true"] .vmq-track {
+  will-change: auto;
+}
+
+.vmq-root[data-static="true"]:focus-visible {
+  outline: 2px solid var(--vmq-focus);
+  outline-offset: 2px;
+}
+
+.vmq-root :focus-visible {
+  outline: 2px solid var(--vmq-focus);
+  outline-offset: 3px;
+  border-radius: 6px;
+}

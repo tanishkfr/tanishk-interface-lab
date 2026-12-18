@@ -106,7 +106,7 @@ export function SizeField() {
       "Keep dragging on an explicit handle so text entry and scrolling remain predictable.",
       "Use native numeric input alongside the drag gesture so precision never depends on pointer dexterity.",
     ],
-    order: 20,
+    order: 14,
   },
   {
     slug: "signal-field",
@@ -680,7 +680,7 @@ export function Cursor() {
     designDecisions: [
       "Structured input can emerge from a familiar sentence, reducing the need to fill in a form first. Keep the parsed result visible and editable when precision matters.",
     ],
-    pairsWith: ["contextual-dock"],
+    pairsWith: [],
     name: "Adaptive Composer",
     tagline:
       "Type a sentence; the input rearranges into the structure it recognised.",
@@ -926,140 +926,13 @@ export function Review() {
     order: 6,
   },
 
-  {
-    slug: "evidence-source",
-    name: "Expandable Evidence Source",
-    tagline:
-      "A citation that unfolds from one line into an inspectable source card.",
-    summary:
-      "Compact when you are skimming, complete when you are checking. One line carries the claim’s source; unfolding grows the excerpt, the location, a confidence/status reading and the way out to the original. Built for AI answers, research tools and education products where “trust me” is not an acceptable citation.",
-    category: "Agentic",
-    tags: ["citations", "progressive-disclosure", "research", "trust"],
-    status: "stable",
-    tech: ["React", "CSS grid transitions"],
-    dependencies: [],
-    files: [
-      {
-        path: "components/lab/evidence-source/evidence-source.tsx",
-        kind: "component",
-        type: "registry:component",
-      },
-      {
-        path: "components/lab/evidence-source/evidence-source.css",
-        kind: "styles",
-        type: "registry:file",
-      },
-    ],
-    preview: {
-      devices: ["desktop", "mobile"],
-      controls: [
-        {
-          kind: "choice",
-          id: "status",
-          label: "Status",
-          options: [
-            { value: "verified", label: "Verified" },
-            { value: "probable", label: "Probable" },
-            { value: "unverified", label: "Unverified" },
-          ],
-        },
-        {
-          kind: "toggle",
-          id: "open",
-          label: "Show details",
-        },
-        {
-          kind: "toggle",
-          id: "confidence",
-          label: "Show sample confidence",
-        },
-        {
-          kind: "toggle",
-          id: "many",
-          label: "Three sources",
-        },
-      ],
-      defaults: {
-        status: "verified",
-        open: false,
-        confidence: true,
-        many: true,
-      },
-      hint: "Click a source line to unfold it",
-    },
-    props: [
-      {
-        name: "source",
-        type: "EvidenceSourceData",
-        description:
-          "{ id, title, publisher?, excerpt, location?, status?, confidence?, date?, href? }",
-      },
-      {
-        name: "defaultOpen",
-        type: "boolean",
-        default: "false",
-        description: "Start unfolded.",
-      },
-      {
-        name: "open / onOpenChange",
-        type: "boolean / (open: boolean) => void",
-        description: "Controlled expansion.",
-      },
-      {
-        name: "status",
-        type: '"verified" | "probable" | "unverified"',
-        default: '"verified"',
-        description:
-          "Source status supplied by the host. It does not establish verification on its own.",
-      },
-      {
-        name: "confidence",
-        type: "number",
-        description:
-          "0–1 confidence value supplied by the host; shown as a meter when provided.",
-      },
-      {
-        name: "onOpenSource",
-        type: "(source) => void",
-        description: "Fired by the “Open source” action so hosts can route it.",
-      },
-    ],
-    accessibility: [
-      "The summary line is a single button with aria-expanded; the panel is a labelled region.",
-      "Status is written out (“Verified”) as well as coloured, and the confidence meter has a text value.",
-      "Expansion animates grid-template-rows, which collapses to an instant state change under reduced motion.",
-      "Long excerpts wrap and clamp gracefully; the open-source action is a real link when href is provided.",
-    ],
-    usage: `import { EvidenceSource } from "@/components/lab/evidence-source/evidence-source";
-
-export function Citation() {
-  return (
-    <EvidenceSource
-      source={{
-        id: "s1",
-        title: "Designing Interfaces, 3rd ed.",
-        publisher: "O'Reilly",
-        excerpt:
-          "Progressive disclosure defers advanced or rarely used features to a secondary screen…",
-        location: "Ch. 4, p. 71",
-        status: "verified",
-        confidence: 0.86,
-        href: "https://example.com/book",
-      }}
-    />
-  );
-}`,
-    demoNote:
-      "Expand a fictional sample source to inspect its excerpt and illustrative status and confidence values.",
-    order: 7,
-  },
 
   {
     slug: "spatial-command",
     designDecisions: [
       "A command menu brings actions into reach without occupying the workspace. It works best when commands have clear names and a discoverable way to open the menu.",
     ],
-    pairsWith: ["contextual-dock"],
+    pairsWith: [],
     name: "Spatial Command Menu",
     tagline:
       "A ⌘K menu where results regroup by kind and selection previews its effect.",
@@ -1180,224 +1053,10 @@ export function Citation() {
 />`,
     demoNote:
       "A sample workspace menu — create, navigate, review, settings. Type to filter, watch the preview pane describe the highlighted command, and run one to see it land.",
-    order: 8,
+    order: 7,
   },
 
-  {
-    slug: "morphing-metadata",
-    name: "Morphing Metadata",
-    tagline: "A record that grows from compact summary into structured detail.",
-    summary:
-      "Compact and expanded are the same surface, not two widgets: the summary keys become detail rows, the numbers keep their position, and the transition is a morph rather than an accordion unfolding underneath. Where the browser supports the View Transitions API the swap is a true cross-fade of shared geometry; everywhere else it degrades to a clean, quick re-layout.",
-    category: "Systems",
-    tags: ["metadata", "progressive-disclosure", "view-transitions"],
-    status: "experimental",
-    tech: ["React", "View Transitions API", "CSS"],
-    dependencies: [],
-    files: [
-      {
-        path: "components/lab/morphing-metadata/morphing-metadata.tsx",
-        kind: "component",
-        type: "registry:component",
-      },
-      {
-        path: "components/lab/morphing-metadata/morphing-metadata.css",
-        kind: "styles",
-        type: "registry:file",
-      },
-    ],
-    preview: {
-      devices: ["desktop", "mobile"],
-      controls: [
-        {
-          kind: "choice",
-          id: "kind",
-          label: "Record",
-          options: [
-            { value: "file", label: "File" },
-            { value: "person", label: "Person" },
-            { value: "run", label: "Run" },
-          ],
-        },
-        {
-          kind: "toggle",
-          id: "expanded",
-          label: "Show details",
-        },
-        {
-          kind: "choice",
-          id: "transition",
-          label: "Morph",
-          options: [
-            { value: "auto", label: "Auto" },
-            { value: "view-transition", label: "View Transition" },
-            { value: "none", label: "Instant" },
-          ],
-        },
-      ],
-      defaults: { kind: "file", expanded: false, transition: "auto" },
-      hint: "Toggle expanded and watch how the values move",
-    },
-    props: [
-      {
-        name: "record",
-        type: "MetadataRecord",
-        description:
-          "{ id, title, kind, summary: { label → value }, detail: { label, value }[] }",
-      },
-      {
-        name: "expanded",
-        type: "boolean",
-        description: "Controlled state; omit for the internal toggle.",
-      },
-      {
-        name: "defaultExpanded",
-        type: "boolean",
-        default: "false",
-        description: "Initial state in uncontrolled use.",
-      },
-      {
-        name: "transition",
-        type: '"auto" | "view-transition" | "none"',
-        default: '"auto"',
-        description:
-          "auto uses the View Transitions API when available and CSS otherwise.",
-      },
-      {
-        name: "onExpandedChange",
-        type: "(expanded: boolean) => void",
-        description: "Notifies the host of the state change.",
-      },
-    ],
-    accessibility: [
-      "One button toggles the record; aria-expanded and a label that changes with state (“Show run details”).",
-      "Both states render the same values — expansion adds detail, it never replaces information.",
-      "View Transitions are skipped under prefers-reduced-motion, where the swap is instant.",
-      "The detail list is a real definition list, so screen readers get label/value pairs.",
-    ],
-    usage: `const record = {
-  id: "run-418",
-  title: "nightly-export",
-  kind: "Run · 4m 12s",
-  summary: { status: "Passed", records: "18,204", duration: "4m 12s" },
-  detail: [
-    { label: "Started", value: "02:00 UTC" },
-    { label: "Trigger", value: "schedule" },
-  ],
-};
 
-<MorphingMetadata record={record} />`,
-    demoNote:
-      "Three record shapes — a file, a person, a pipeline run. Toggle expanded and watch the summary values slide into the detail list instead of a panel opening below.",
-    order: 9,
-  },
-
-  {
-    slug: "contextual-dock",
-    name: "Contextual Dock",
-    tagline:
-      "A toolbar that reconfigures around the selection — with no layout jump.",
-    summary:
-      "What you can do should follow what you have selected: nothing selected is a quiet tool shelf, a text selection brings type controls, an object selection brings object actions, a multi-selection brings batch actions. The dock reserves its space and cross-fades between sets, so the interface never shifts under the pointer mid-selection.",
-    category: "Navigation",
-    tags: ["toolbar", "selection", "context", "actions"],
-    status: "stable",
-    tech: ["React", "ARIA toolbar"],
-    dependencies: [],
-    files: [
-      {
-        path: "components/lab/contextual-dock/contextual-dock.tsx",
-        kind: "component",
-        type: "registry:component",
-      },
-      {
-        path: "components/lab/contextual-dock/contextual-dock.css",
-        kind: "styles",
-        type: "registry:file",
-      },
-    ],
-    preview: {
-      devices: ["desktop", "mobile"],
-      controls: [
-        {
-          kind: "choice",
-          id: "context",
-          label: "Selection",
-          options: [
-            { value: "none", label: "None" },
-            { value: "text", label: "Text" },
-            { value: "object", label: "Object" },
-            { value: "multi", label: "Multi" },
-          ],
-        },
-        {
-          kind: "choice",
-          id: "layout",
-          label: "Placement",
-          options: [
-            { value: "floating", label: "Floating" },
-            { value: "inline", label: "Inline" },
-          ],
-        },
-        {
-          kind: "toggle",
-          id: "status",
-          label: "Selection label",
-        },
-      ],
-      defaults: { context: "text", layout: "floating", status: true },
-      hint: "Or select text / click blocks in the mock document",
-    },
-    props: [
-      {
-        name: "context",
-        type: '"none" | "text" | "object" | "multi"',
-        description: "The host’s current selection kind.",
-      },
-      {
-        name: "sets",
-        type: "Record<Context, DockAction[]>",
-        description:
-          "Actions per context; the dock cross-fades between sets and reserves the widest.",
-      },
-      {
-        name: "label",
-        type: "string",
-        description: "Status line, e.g. “3 blocks selected”.",
-      },
-      {
-        name: "placement",
-        type: '"floating" | "inline"',
-        default: '"floating"',
-        description: "Floats above content or sits in flow.",
-      },
-      {
-        name: "onAction",
-        type: "(id: string, context) => void",
-        description: "Fired with the action id.",
-      },
-    ],
-    accessibility: [
-      "A real toolbar: arrow keys move between items, Home/End jump, and only one item is tabbable at a time.",
-      "The context change is announced (“Text selection — 6 actions”).",
-      "Actions are buttons with labels; icon-only actions keep their accessible names.",
-      "The dock reserves width, so a context change never moves the page or the pointer’s target.",
-    ],
-    usage: `const sets = {
-  none: [{ id: "insert", label: "Insert block" }],
-  text: [
-    { id: "bold", label: "Bold" },
-    { id: "comment", label: "Comment" },
-  ],
-  object: [{ id: "duplicate", label: "Duplicate" }],
-  multi: [{ id: "align", label: "Align" }],
-};
-
-<ContextualDock context={selection.kind} sets={sets} onAction={handle} />`,
-    demoNote:
-      "A sample document surface: select text, click a block, or shift-click two blocks. The dock follows the selection and never moves the page.",
-    order: 10,
-  },
 
   {
     slug: "hold-to-confirm",
@@ -1527,7 +1186,7 @@ export function Publish() {
 }`,
     demoNote:
       "Three consequential actions with a visible hold. Release early to see the cancel, or hold to the end — the control reports what it did in a live region.",
-    order: 11,
+    order: 8,
   },
 
   {
@@ -1650,7 +1309,7 @@ export function Publish() {
 />`,
     demoNote:
       "A plausible export/summarise action that walks its phases in place. Turn on auto-run to watch the whole cycle, or press the button yourself.",
-    order: 12,
+    order: 9,
   },
 
   {
@@ -1761,7 +1420,7 @@ export function Publish() {
 <TraceTrail steps={steps} summary="Asked → retrieved → drafted" />`,
     demoNote:
       "Three traces — a summarise run, an export, and a failed run — with realistic steps. Expand to inspect the chain.",
-    order: 13,
+    order: 10,
   },
 
   {
@@ -1871,7 +1530,7 @@ export function Publish() {
 <FocusStack items={items} spread={34} rotate />`,
     demoNote:
       "A review queue and an inbox as tactile stacks. Select with the pointer or arrow keys — the pile keeps its context behind the selection.",
-    order: 14,
+    order: 11,
   },
 
   {
@@ -1985,7 +1644,7 @@ export function Publish() {
 />`,
     demoNote:
       "Three prose revisions with word-level changes. Open the reason, or accept the revision to see the sentence settle.",
-    order: 15,
+    order: 12,
   },
 
   {
@@ -2114,270 +1773,7 @@ export function Publish() {
 />`,
     demoNote:
       "Three lenses over one sample surface: review annotations, a revised layout, and live debug values. Drag the lens, or focus it and use the arrow keys.",
-    order: 16,
-  },
-  {
-    slug: "undo-window",
-    name: "Undo Window",
-    tagline: "A short recovery window for reversible actions.",
-    summary:
-      "Shows the outcome of a recent action and offers a time-limited request to reverse it. The host owns persistence, the deadline and the result of restoration. The quick undo is one active opportunity; provide a separate recovery route for important actions.",
-    category: "Systems",
-    tags: ["recovery", "undo", "actions"],
-    status: "experimental",
-    tech: ["React", "TypeScript"],
-    dependencies: [],
-    files: [
-      {
-        path: "components/lab/undo-window/undo-window.tsx",
-        kind: "component",
-        type: "registry:component",
-      },
-      {
-        path: "components/lab/undo-window/undo-window.css",
-        kind: "styles",
-        type: "registry:file",
-      },
-      {
-        path: "components/lab/undo-window/undo-policy.ts",
-        kind: "logic",
-        type: "registry:file",
-      },
-    ],
-    preview: {
-      devices: ["desktop", "mobile"],
-      controls: [
-        {
-          kind: "choice",
-          id: "duration",
-          label: "Undo window",
-          options: [
-            { value: "10", label: "10 sec" },
-            { value: "30", label: "30 sec" },
-            { value: "60", label: "60 sec" },
-          ],
-        },
-        { kind: "toggle", id: "fail", label: "Simulate restore failure" },
-      ],
-      defaults: { duration: "30", fail: false },
-      hint: "Archive a project, then choose Undo or restore it from the archive.",
-    },
-    props: [
-      {
-        name: "entry",
-        type: "UndoEntry | null",
-        description:
-          "Host-owned action identity, label, absolute deadline and confirmed status. Use a new id for each action.",
-      },
-      {
-        name: "onUndo",
-        type: "(id: string) => void",
-        description:
-          "Requests restoration. The host reports pending, restored or failed through entry.",
-      },
-      {
-        name: "onExpire",
-        type: "(id: string) => void",
-        description:
-          "Notifies the host that the deadline passed; the host validates and finalizes the action.",
-      },
-    ],
-    accessibility: [
-      "The action and result are announced in a polite status region; the remaining time is not repeatedly announced.",
-      "Undo is a keyboard-operable button with a visible focus state. Provide an independent recovery route for consequential actions.",
-      "The surface uses no motion to convey its state.",
-    ],
-    usage: `import { UndoWindow } from "@/components/lab/undo-window/undo-window";
-
-<UndoWindow entry={recentAction} onUndo={requestRestore} onExpire={finalizeAction} />`,
-    demoNote:
-      "Archive a fictional project, then undo it. Change the simulated result to inspect failure and use the archive to restore later.",
-    designDecisions: [
-      "A reversible action can proceed without a blocking confirmation when recovery is straightforward. The quick window is not the only recovery path: the sample archive remains available after it ends.",
-      "Only one quick-undo target is active. A newer archive supersedes the earlier target; the host remains responsible for actual persistence and recovery.",
-    ],
-    pairsWith: ["hold-to-confirm", "progressive-action"],
-    order: 17,
-  },
-  {
-    slug: "permission-scope",
-    name: "Permission Scope Inspector",
-    tagline: "Review what an assistant may access and for how long.",
-    summary:
-      "Presents an authorization request with its resource, operations and duration. People can deny it or choose a narrower grant. The host validates and enforces every permission, expiry and revocation; this component only communicates choices.",
-    category: "Agentic",
-    tags: ["permissions", "scope", "authorization"],
-    status: "experimental",
-    tech: ["React", "TypeScript"],
-    dependencies: [],
-    files: [
-      {
-        path: "components/lab/permission-scope/permission-scope.tsx",
-        kind: "component",
-        type: "registry:component",
-      },
-      {
-        path: "components/lab/permission-scope/permission-scope.css",
-        kind: "styles",
-        type: "registry:file",
-      },
-    ],
-    preview: {
-      devices: ["desktop", "mobile"],
-      controls: [
-        {
-          kind: "choice",
-          id: "scope",
-          label: "Requested scope",
-          options: [
-            { value: "selected", label: "Selected files" },
-            { value: "folder", label: "Whole folder" },
-          ],
-        },
-        {
-          kind: "choice",
-          id: "operation",
-          label: "Requested access",
-          options: [
-            { value: "read-write", label: "Read and move" },
-            { value: "read", label: "Read only" },
-          ],
-        },
-      ],
-      defaults: { scope: "selected", operation: "read-write" },
-      hint: "Inspect the scope, then deny or allow the selected access.",
-    },
-    props: [
-      {
-        name: "request",
-        type: "PermissionRequest",
-        description:
-          "Host-provided identity, purpose, resource, requested access and consequence of denial. Use a new id for changed requests.",
-      },
-      {
-        name: "status / grant",
-        type: "PermissionStatus / PermissionDecision",
-        description:
-          "Host-confirmed request or grant state; include matching grant details for an active grant.",
-      },
-      {
-        name: "onGrant / onDeny / onRevoke",
-        type: "callbacks",
-        description:
-          "Requests a decision or revocation. The host validates, enforces and reports the result.",
-      },
-    ],
-    accessibility: [
-      "Access and duration use labelled radio groups; denial remains available alongside approval.",
-      "The decision result is announced as a status and focus remains on the request surface.",
-      "No information depends on animation or color alone.",
-    ],
-    usage: `import { PermissionScopeInspector } from "@/components/lab/permission-scope/permission-scope";
-
-<PermissionScopeInspector request={request} status={status} grant={grant} onGrant={requestGrant} onDeny={denyRequest} onRevoke={requestRevoke} />`,
-    demoNote:
-      "Review a fictional file request. The sample records choices locally and does not access files.",
-    designDecisions: [
-      "A clear resource and operation help people distinguish reading from changing files. The initial selection is read only and applies once, so broader access requires a deliberate choice.",
-      "The interface communicates intent; a trusted host must enforce the scope and expiry. A permission decision is distinct from reviewing a proposed result.",
-    ],
-    pairsWith: ["agent-review", "trace-trail"],
-    order: 18,
-  },
-  {
-    slug: "failure-recovery",
-    name: "Failure Recovery Surface",
-    tagline: "Understand what completed and choose how to recover.",
-    summary:
-      "Presents a host-owned multi-step operation, its confirmed progress, preserved work and available recovery actions. Retry safety and rollback availability come from the host, which must prevent duplicate work and validate each result.",
-    category: "Systems",
-    tags: ["recovery", "failure", "operations"],
-    status: "experimental",
-    tech: ["React", "TypeScript"],
-    dependencies: [],
-    files: [
-      {
-        path: "components/lab/failure-recovery/failure-recovery.tsx",
-        kind: "component",
-        type: "registry:component",
-      },
-      {
-        path: "components/lab/failure-recovery/failure-recovery.css",
-        kind: "styles",
-        type: "registry:file",
-      },
-    ],
-    preview: {
-      devices: ["desktop", "mobile"],
-      controls: [
-        {
-          kind: "choice",
-          id: "failure",
-          label: "Simulated failure",
-          options: [
-            { value: "upload", label: "Upload" },
-            { value: "package", label: "Package" },
-            { value: "none", label: "None" },
-          ],
-        },
-        { kind: "toggle", id: "retryFail", label: "Simulate retry failure" },
-        {
-          kind: "toggle",
-          id: "confirmRetry",
-          label: "Retry needs confirmation",
-        },
-        { kind: "toggle", id: "rollback", label: "Rollback available" },
-      ],
-      defaults: {
-        failure: "upload",
-        retryFail: false,
-        confirmRetry: false,
-        rollback: true,
-      },
-      hint: "Start the sample export. If a step fails, inspect the preserved work and retry or roll back.",
-    },
-    props: [
-      {
-        name: "phase / steps",
-        type: "RecoveryPhase / RecoveryStep[]",
-        description:
-          "Host-confirmed operation phase and individual step states.",
-      },
-      {
-        name: "preserved",
-        type: "string",
-        description:
-          "Host-provided explanation of preserved work and whether a partial result is usable.",
-      },
-      {
-        name: "retrySafety / rollbackAvailable",
-        type: "RetrySafety / boolean",
-        description:
-          "Host-provided recovery policy. Confirmation is requested when retry safety is uncertain.",
-      },
-      {
-        name: "onStart / onRetry / onRollback",
-        type: "callbacks",
-        description:
-          "Requests operations; the host executes, deduplicates and confirms outcomes.",
-      },
-    ],
-    accessibility: [
-      "Step states are written as words and do not rely on color alone.",
-      "Status changes are announced politely, and keyboard focus stays on the recovery surface after an action.",
-      "No animation is required to understand progress or recovery.",
-    ],
-    usage: `import { FailureRecoverySurface } from "@/components/lab/failure-recovery/failure-recovery";
-
-<FailureRecoverySurface title="Export workspace" phase={phase} steps={steps} preserved={preserved} retrySafety="safe" rollbackAvailable={canRollback} onStart={start} onRetry={retryStep} onRollback={rollback} />`,
-    demoNote:
-      "Run a fictional export. Change the failure and retry controls to inspect recovery without creating or uploading files.",
-    designDecisions: [
-      "A partial failure needs more context than a single error message. Step states and a plain-language summary show what is preserved and what remains unfinished.",
-      "The host determines whether retry or rollback is safe. This surface requests actions and displays confirmed results; it does not perform or deduplicate operations.",
-    ],
-    pairsWith: ["progressive-action", "trace-trail"],
-    order: 19,
+    order: 13,
   },
   {
     slug: "continuity-tabs",
@@ -2491,8 +1887,8 @@ export function WorkspaceSettings() {
       "Panels remain mounted and only the active and outgoing panels are painted. Internal form state survives switching, and the viewport transitions between measured heights instead of collapsing.",
       "Entering content travels in the direction of the tab change while the outgoing panel leaves the other way, preserving the felt location of the interface.",
     ],
-    pairsWith: ["focus-stack", "morphing-metadata"],
-    order: 21,
+    pairsWith: ["focus-stack"],
+    order: 15,
   },
   {
     slug: "chapter-rail",
@@ -2600,146 +1996,7 @@ export function Article() {
       "Only transform, height and colour change. The listener is passive and coalesced into one animation frame, and it never writes to scrollTop.",
     ],
     pairsWith: ["inline-diff", "focus-stack"],
-    order: 22,
-  },
-  {
-    slug: "elastic-sheet",
-    name: "Elastic Sheet",
-    tagline: "A side panel on a desk, a bottom sheet in your hand.",
-    summary:
-      "A responsive dialog sheet with measured spring settling, a focus trap, scroll containment and optional touch dismissal. Desktop gets a side panel; narrow viewports get a bottom sheet with a grab handle.",
-    category: "Navigation",
-    tags: ["dialog", "sheet", "focus", "filters"],
-    status: "stable",
-    tech: ["React", "Portal", "Pointer Events", "CSS"],
-    dependencies: [],
-    files: [
-      {
-        path: "components/lab/elastic-sheet/elastic-sheet.tsx",
-        kind: "component",
-        type: "registry:component",
-      },
-      {
-        path: "components/lab/elastic-sheet/elastic-sheet.css",
-        kind: "styles",
-        type: "registry:file",
-      },
-    ],
-    preview: {
-      devices: ["desktop", "mobile"],
-      controls: [
-        {
-          kind: "choice",
-          id: "backdrop",
-          label: "Backdrop click",
-          options: [
-            { value: "dismiss", label: "Dismiss" },
-            { value: "blocked", label: "Blocked" },
-          ],
-        },
-        { kind: "toggle", id: "swipe", label: "Swipe to dismiss" },
-        {
-          kind: "choice",
-          id: "size",
-          label: "Desktop width",
-          options: [
-            { value: "regular", label: "Regular" },
-            { value: "wide", label: "Wide" },
-          ],
-        },
-      ],
-      defaults: { backdrop: "dismiss", swipe: false, size: "regular" },
-      hint: "Open Filters, change the year range to trigger validation, then apply.",
-    },
-    props: [
-      {
-        name: "open",
-        type: "boolean",
-        description: "Controlled visibility.",
-      },
-      {
-        name: "onOpenChange",
-        type: "(open: boolean) => void",
-        description: "Called for Escape, the close button, backdrop dismissal and a completed swipe.",
-      },
-      {
-        name: "title",
-        type: "string",
-        description: "Dialog heading and accessible name.",
-      },
-      {
-        name: "description",
-        type: "string",
-        description: "Optional supporting line, linked with aria-describedby.",
-      },
-      {
-        name: "children",
-        type: "ReactNode",
-        description: "Scrollable sheet body; usually a form.",
-      },
-      {
-        name: "closeOnBackdrop",
-        type: "boolean",
-        default: "true",
-        description: "Allow a backdrop click to dismiss the sheet.",
-      },
-      {
-        name: "swipeToDismiss",
-        type: "boolean",
-        default: "false",
-        description: "Enable the mobile grab-handle drag. Ignored for mouse pointers.",
-      },
-      {
-        name: "size",
-        type: '"regular" | "wide"',
-        default: '"regular"',
-        description: "Desktop panel width; mobile is always a full-width bottom sheet.",
-      },
-      {
-        name: "className",
-        type: "string",
-        description: "Merged onto the panel for local styling.",
-      },
-    ],
-    accessibility: [
-      "Uses role=\"dialog\" with aria-modal, labelled by its title and optionally described by its description.",
-      "Focus moves into the sheet on open, Tab and Shift+Tab are contained, and focus returns to the opener on close.",
-      "Escape always closes. Backdrop dismissal is configurable, and the close button is a label-able 36px target.",
-      "The page scroll is locked with scrollbar compensation, so opening does not shift the layout; content scrolls inside the sheet.",
-      "Swipe dismissal is opt-in, requires a deliberate 92px drag, and never competes with the sheet's vertical scroll.",
-    ],
-    usage: `"use client";
-import { useState } from "react";
-import { ElasticSheet } from "@/components/lab/elastic-sheet/elastic-sheet";
-
-export function LibraryFilters() {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button type="button" onClick={() => setOpen(true)}>Filters</button>
-      <ElasticSheet
-        open={open}
-        onOpenChange={setOpen}
-        title="Filter projects"
-        description="Changes appear when you apply them."
-        closeOnBackdrop={false}
-      >
-        <form onSubmit={(event) => { event.preventDefault(); setOpen(false); }}>
-          {/* real controls and an apply action */}
-        </form>
-      </ElasticSheet>
-    </>
-  );
-}`,
-    demoNote:
-      "A project library with a working filter form. Applying filters changes the visible cards and active chips; reset restores the full shelf. Validation blocks an inverted year range. The preview controls change backdrop behaviour, swipe dismissal and desktop width.",
-    designDecisions: [
-      "The sheet is portaled to the body so it cannot be clipped by a preview stage or a transformed card, while its CSS remains scoped to the component.",
-      "Opening locks page scroll with a scrollbar-width compensation value; the panel itself owns its overflow. The backdrop only changes opacity, so context behind it stays legible.",
-      "Touch dismissal lives on a dedicated handle with pointer capture and a threshold. It cannot fire from a scroll gesture in the body and is off by default.",
-    ],
-    pairsWith: ["reflow-grid", "quiet-status-stack"],
-    order: 23,
+    order: 16,
   },
   {
     slug: "reflow-grid",
@@ -2871,7 +2128,7 @@ export function Archive({ objects }: { objects: Object[] }) {
       "The component is generic and has no opinion about artwork. It owns movement, identity and focus; the consumer owns the card.",
     ],
     pairsWith: ["shared-moment-gallery", "lens-reveal"],
-    order: 24,
+    order: 17,
   },
   {
     slug: "spring-disclosure",
@@ -2975,8 +2232,8 @@ export function ProductInfo() {
       "Only the height, icon, opacity and small copy offsets animate. There is no overshoot: the content should feel attached, not elastic for its own sake.",
       "The summary line remains visible while open at reduced emphasis, so the reader keeps the panel's subject even when the content is tall.",
     ],
-    pairsWith: ["morphing-metadata", "focus-frame"],
-    order: 25,
+    pairsWith: [],
+    order: 18,
   },
   {
     slug: "quiet-status-stack",
@@ -3083,8 +2340,8 @@ export function ExportActivity({ jobs, dismiss }: { jobs: Job[]; dismiss: (id: s
         "Errors and processing work sort to the top so the visible limit never hides the item that needs attention.",
         "The component handles timing and pause semantics; the host owns the operation. That keeps the notification honest: it cannot claim success the job has not reported.",
       ],
-    pairsWith: ["progressive-action", "failure-recovery"],
-    order: 26,
+    pairsWith: ["progressive-action"],
+    order: 19,
   },
   {
     slug: "liquid-segmented",
@@ -3199,201 +2456,8 @@ export function DensityControl() {
       "The stretch is capped at 18px and only lasts for the first 190ms of travel. It reads as weight, not as a rubber band.",
       "The control and the content share a single state value; changing density actually changes the sample interface's spacing and information, not just the control decoration.",
     ],
-    pairsWith: ["scrub-number", "focus-frame"],
-    order: 27,
-  },
-  {
-    slug: "focus-frame",
-    name: "Focus Frame",
-    tagline: "The field tells you exactly where you are.",
-    summary:
-      "A labelled form field where focus draws a precise frame around the input, the label warms, and hint, error and success messages crossfade in a reserved slot. Validation uses icons and text as well as colour.",
-    category: "Input",
-    tags: ["form", "validation", "labels", "focus"],
-    status: "stable",
-    tech: ["React", "CSS", "ARIA"],
-    dependencies: [],
-    files: [
-      {
-        path: "components/lab/focus-frame/focus-frame.tsx",
-        kind: "component",
-        type: "registry:component",
-      },
-      {
-        path: "components/lab/focus-frame/focus-frame.css",
-        kind: "styles",
-        type: "registry:file",
-      },
-    ],
-    preview: {
-      devices: ["desktop", "mobile"],
-      controls: [
-        {
-          kind: "choice",
-          id: "validate",
-          label: "Validation timing",
-          options: [
-            { value: "blur", label: "On blur" },
-            { value: "submit", label: "On submit" },
-          ],
-        },
-        { kind: "toggle", id: "simulateError", label: "Simulate save failure" },
-      ],
-      defaults: { validate: "blur", simulateError: false },
-      hint: "Clear the email to see an error, then save. The message slot never pushes the form.",
-    },
-    props: [
-      {
-        name: "label",
-        type: "string",
-        description: "Visible and accessible field label; never replaced by a placeholder.",
-      },
-      {
-        name: "value",
-        type: "string",
-        description: "Controlled field value.",
-      },
-      {
-        name: "onChange",
-        type: "(value: string) => void",
-        description: "Receives every edit.",
-      },
-      {
-        name: "onBlur",
-        type: "() => void",
-        description: "Hook for host validation timing.",
-      },
-      {
-        name: "id",
-        type: "string",
-        description: "Field id; generated when omitted.",
-      },
-      {
-        name: "name",
-        type: "string",
-        description: "Native form field name.",
-      },
-      {
-        name: "type",
-        type: '"text" | "email" | "password" | "url"',
-        default: '"text"',
-        description: "Native input type when not multiline.",
-      },
-      {
-        name: "placeholder",
-        type: "string",
-        description: "Optional example, never the only label.",
-      },
-      {
-        name: "hint",
-        type: "string",
-        description: "Quiet helper message.",
-      },
-      {
-        name: "error",
-        type: "string",
-        description: "Error message; also sets aria-invalid and the error treatment.",
-      },
-      {
-        name: "success",
-        type: "string",
-        description: "Optional restrained success message.",
-      },
-      {
-        name: "required",
-        type: "boolean",
-        default: "false",
-        description: "Marks the field required and shows an asterisk.",
-      },
-      {
-        name: "disabled",
-        type: "boolean",
-        default: "false",
-        description: "Native disabled with a muted, dashed frame.",
-      },
-      {
-        name: "readOnly",
-        type: "boolean",
-        default: "false",
-        description: "Native read-only with a tinted frame and a visible flag.",
-      },
-      {
-        name: "multiline",
-        type: "boolean",
-        default: "false",
-        description: "Render a textarea instead of an input.",
-      },
-      {
-        name: "rows",
-        type: "number",
-        default: "4",
-        description: "Visible rows for a multiline field.",
-      },
-      {
-        name: "maxLength",
-        type: "number",
-        description: "Native maximum length.",
-      },
-      {
-        name: "showCount",
-        type: "boolean",
-        default: "false",
-        description: "Show the character count when maxLength is present.",
-      },
-      {
-        name: "autoComplete",
-        type: "string",
-        description: "Native autocomplete hint.",
-      },
-      {
-        name: "size",
-        type: '"compact" | "regular"',
-        default: '"regular"',
-        description: "Field height and type scale.",
-      },
-      {
-        name: "className",
-        type: "string",
-        description: "Forwarded to the field root.",
-      },
-    ],
-    accessibility: [
-      "A real <label> is always visible above the control; placeholder text is optional and never the label.",
-      "Errors set aria-invalid and are linked through aria-describedby; the message also carries an icon and text, so colour is not the only signal.",
-      "The message area reserves its space and crossfades content, so validation never moves the next field under the pointer.",
-      "Disabled and read-only are native attributes with distinct visual treatments and explicit flags.",
-      "The message region is polite and atomic; success is a short confirmation rather than a second form event.",
-    ],
-    usage: `"use client";
-import { useState } from "react";
-import { FocusFrame } from "@/components/lab/focus-frame/focus-frame";
-
-export function ProfileField() {
-  const [name, setName] = useState("");
-  const [error, setError] = useState("");
-  return (
-    <FocusFrame
-      label="Workspace name"
-      value={name}
-      onChange={setName}
-      onBlur={() => setError(name.trim() ? "" : "A name is required.")}
-      error={error}
-      hint="Shown to everyone with access."
-      maxLength={60}
-      showCount
-      required
-    />
-  );
-}`,
-    demoNote:
-      "A workspace profile form with a live required name, a validated email, an optional description, a read-only id and a disabled billing contact. Save can succeed or fail from the preview controls, and reset restores the saved values.",
-    designDecisions: [
-      "The label lives outside the input. Floating-label patterns hide context as soon as typing begins; this field keeps it visible and uses the frame for focus instead.",
-      "The message row has a fixed minimum height, so moving from a hint to a two-line error cannot shift the rest of the form.",
-      "The focus frame uses a restrained outer ring plus four tiny corner marks. The effect is legible at a glance but does not compete with the value being typed.",
-    ],
-    pairsWith: ["adaptive-composer", "liquid-segmented"],
-    order: 28,
+    pairsWith: ["scrub-number"],
+    order: 20,
   },
   {
     slug: "edge-reveal",
@@ -3513,7 +2577,7 @@ export function PortfolioCard() {
       "Mobile gets an explicit tap hint and a persistent title/category instead of a hover-only interaction that touch cannot discover.",
     ],
     pairsWith: ["shared-moment-gallery", "lens-reveal"],
-    order: 29,
+    order: 21,
   },
   {
     slug: "number-drift",
@@ -3615,7 +2679,7 @@ export function Revenue({ value }: { value: number }) {
       "The number is right-aligned inside a fixed metric column. Width changes happen at the left edge, away from the unit and the reading anchor.",
     ],
     pairsWith: ["scrub-number", "signal-field"],
-    order: 30,
+    order: 22,
   },
   {
     slug: "shared-moment-gallery",
@@ -3722,7 +2786,7 @@ export function Studies() {
       "The panel chrome fades while the media travels, so closing reads as one object leaving rather than a whole modal shrinking into a card.",
     ],
     pairsWith: ["edge-reveal", "focus-stack"],
-    order: 31,
+    order: 23,
   },
   {
     slug: "lightfield-surface",
@@ -3877,6 +2941,1137 @@ export function ProductCard() {
       "The loop compares the target and current values and cancels itself when settled. A page of twelve cards at rest runs nothing.",
     ],
     pairsWith: ["soft-snap", "edge-reveal"],
+    order: 24,
+  },
+  {
+    slug: "spotlight-cards",
+    designDecisions: [
+      "One light for the whole group, not one per card: the borders of neighbouring cards glow across the gap, so the grid reads as a single surface.",
+      "The light eases toward the pointer and rests as a gentle highlight with no pointer. Decorative only: never encode state in it.",
+    ],
+    pairsWith: ["lightfield-surface", "reflow-grid"],
+    name: "Spotlight Cards",
+    tagline: "One soft light across a whole grid of cards, borders included.",
+    summary:
+      "Feature grids tend to be a row of identical boxes that all react at once, or not at all. Here a single light follows the pointer across the whole group: each card's border and surface catch it where the pointer is near, and the borders glow in the gaps between cards too. Touch and idle states rest on a gentle highlight, keyboard focus parks the light on the focused card, and cards are real links or buttons when you give them an href or onSelect.",
+    category: "Motion",
+    tags: ["cards", "pointer", "light", "grid"],
+    status: "stable",
+    tech: ["React", "Pointer Events", "CSS custom properties"],
+    dependencies: [],
+    files: [
+      {
+        path: "components/lab/spotlight-cards/spotlight-cards.tsx",
+        kind: "component",
+        type: "registry:component",
+      },
+      {
+        path: "components/lab/spotlight-cards/spotlight-cards.css",
+        kind: "styles",
+        type: "registry:file",
+      },
+    ],
+    preview: {
+      devices: ["desktop", "mobile"],
+      controls: [
+        {
+          kind: "slider",
+          id: "size",
+          label: "Light size",
+          min: 120,
+          max: 420,
+          step: 10,
+          unit: "px",
+        },
+        {
+          kind: "choice",
+          id: "glow",
+          label: "Glow",
+          options: [
+            { value: "acid", label: "Acid" },
+            { value: "violet", label: "Violet" },
+            { value: "coral", label: "Coral" },
+          ],
+        },
+        {
+          kind: "choice",
+          id: "columns",
+          label: "Columns",
+          options: [
+            { value: "2", label: "Two" },
+            { value: "3", label: "Three" },
+          ],
+        },
+      ],
+      defaults: { size: 240, glow: "acid", columns: "3" },
+      hint: "Move across the grid, including the gaps, or press Tab to walk the cards.",
+    },
+    props: [
+      {
+        name: "items",
+        type: "{ id: string; title: string; body: string; tag?: string; icon?: ReactNode; href?: string }[]",
+        description:
+          "The cards. An item with an href renders as a link; the icon is decorative and hidden from assistive tech.",
+      },
+      {
+        name: "columns",
+        type: "number",
+        default: "3",
+        description:
+          "Desktop column count. The grid steps down to two and then one column as its container narrows.",
+      },
+      {
+        name: "radius",
+        type: "number",
+        default: "18",
+        description: "Card corner radius in px.",
+      },
+      {
+        name: "glow",
+        type: "string",
+        default: '"#e5e94b"',
+        description: "Colour of the light: the surface tint and the pool in the gaps.",
+      },
+      {
+        name: "edge",
+        type: "string",
+        default: "ink (#252620)",
+        description: "Colour the borders take where the light touches them.",
+      },
+      {
+        name: "size",
+        type: "number",
+        default: "240",
+        description: "Radius of the light in px.",
+      },
+      {
+        name: "onSelect",
+        type: "(item: SpotlightItem) => void",
+        description:
+          "Called when a card is activated. Without an href, cards become buttons.",
+      },
+      {
+        name: "label",
+        type: "string",
+        description: "Accessible name for the group.",
+      },
+    ],
+    accessibility: [
+      "Cards are real links or buttons when href or onSelect is given, so Tab, Enter and Space work natively; each is named by its title and described by its body.",
+      "Keyboard focus draws a visible outline and parks the light on the focused card.",
+      "With no pointer (touch, idle) the light rests as a static highlight; nothing depends on hover to be readable.",
+      "prefers-reduced-motion: the light jumps to its target without easing and the fades are removed.",
+    ],
+    usage: `import { SpotlightCards } from "@/components/lab/spotlight-cards/spotlight-cards";
+
+export function Features() {
+  return (
+    <SpotlightCards
+      label="Features"
+      columns={3}
+      glow="#e5e94b"
+      items={[
+        { id: "sync", tag: "Sync", title: "Offline first", body: "Edit on a plane." },
+        { id: "history", tag: "History", title: "Every version", body: "Restore a paragraph." },
+      ]}
+      onSelect={(item) => open(item.id)}
+    />
+  );
+}`,
+    demoNote:
+      "A product-features grid. Move across it, through the gaps too, or press Tab: the light follows the pointer, rests when it leaves, and parks on the focused card.",
+    order: 25,
+  },
+  {
+    slug: "velocity-marquee",
+    designDecisions: [
+      "Scroll velocity changes the speed and a reversal flips the direction. The multiplier eases through zero when it flips, so the row slows, turns and speeds up rather than jumping.",
+      "Anything that moves on its own needs a way to stop: hover and focus hold it, `paused` lets the host add a visible control, and reduced motion replaces it with a still, scrollable row.",
+    ],
+    pairsWith: ["number-drift", "lightfield-surface"],
+    name: "Velocity Marquee",
+    tagline: "An endless row that speeds up, flips and leans with your scroll.",
+    summary:
+      "A marquee that drifts at a calm base speed and answers the page: scroll faster and it speeds up in proportion, scroll the other way and it turns around, with a light skew that leans into the motion. One transform per frame, a frame loop that runs only while the row is on screen and the tab is visible, and a seamless wrap over copies sized to the width. Reduced motion gives a still row you can scroll by hand.",
+    category: "Motion",
+    tags: ["marquee", "scroll", "velocity", "text"],
+    status: "stable",
+    tech: ["React", "requestAnimationFrame", "IntersectionObserver"],
+    dependencies: [],
+    files: [
+      {
+        path: "components/lab/velocity-marquee/velocity-marquee.tsx",
+        kind: "component",
+        type: "registry:component",
+      },
+      {
+        path: "components/lab/velocity-marquee/velocity-marquee.css",
+        kind: "styles",
+        type: "registry:file",
+      },
+    ],
+    preview: {
+      devices: ["desktop", "mobile"],
+      controls: [
+        {
+          kind: "slider",
+          id: "baseSpeed",
+          label: "Base speed",
+          min: 0,
+          max: 240,
+          step: 10,
+          unit: "px",
+        },
+        {
+          kind: "slider",
+          id: "velocityGain",
+          label: "Velocity gain",
+          min: 0,
+          max: 3,
+          step: 0.1,
+          unit: "multiplier",
+        },
+        { kind: "toggle", id: "skew", label: "Skew" },
+      ],
+      defaults: { baseSpeed: 60, velocityGain: 1, skew: true },
+      hint: "Scroll the article: the rows speed up, and flip when you scroll back up.",
+    },
+    props: [
+      {
+        name: "items",
+        type: "(ReactNode | { id: string | number; content: ReactNode })[]",
+        description:
+          "What the row shows. Use { id, content } for stable keys. Only the first list is exposed to assistive tech.",
+      },
+      {
+        name: "baseSpeed",
+        type: "number",
+        default: "60",
+        description: "Resting speed in px per second.",
+      },
+      {
+        name: "velocityGain",
+        type: "number",
+        default: "1",
+        description:
+          "How strongly scroll velocity adds to the speed. At 1, scrolling at 1000 px/s doubles it.",
+      },
+      {
+        name: "direction",
+        type: "1 | -1",
+        default: "1",
+        description: "1 travels left, -1 travels right.",
+      },
+      {
+        name: "gap",
+        type: "number",
+        default: "32",
+        description: "Space between items in px.",
+      },
+      {
+        name: "pauseOnHover",
+        type: "boolean",
+        default: "true",
+        description: "Ease to a stop under the pointer. Focus inside the row always pauses it.",
+      },
+      {
+        name: "skew",
+        type: "boolean",
+        default: "true",
+        description: "Lean into the motion in proportion to scroll velocity.",
+      },
+      {
+        name: "repeat",
+        type: "number",
+        description: "Total copies of the list. Measured to fill the width when omitted.",
+      },
+      {
+        name: "paused",
+        type: "boolean",
+        default: "false",
+        description: "Pause from outside, for a visible pause control.",
+      },
+      {
+        name: "fade",
+        type: "boolean",
+        default: "false",
+        description: "Fade the left and right edges.",
+      },
+      {
+        name: "label",
+        type: "string",
+        description: "Accessible name for the row.",
+      },
+    ],
+    accessibility: [
+      "One accessible list: the duplicate copies are aria-hidden and inert, so screen readers read the items once and Tab never lands in a copy.",
+      "Hover and focus inside the row pause it, and a `paused` prop lets you ship a visible pause control (WCAG 2.2.2).",
+      "prefers-reduced-motion: no automatic movement; the row is a still, keyboard-scrollable region.",
+      "The frame loop stops when the row is off screen or the tab is hidden.",
+    ],
+    usage: `import { VelocityMarquee } from "@/components/lab/velocity-marquee/velocity-marquee";
+
+export function Band() {
+  return (
+    <VelocityMarquee
+      label="Reading modes"
+      baseSpeed={60}
+      velocityGain={1}
+      items={["Slow down", "Speed up", "Look closer", "Keep going"]}
+    />
+  );
+}`,
+    demoNote:
+      "A long-form reading page with two rows in opposite directions. Scroll the article to push them, scroll back up to flip them; the pause control stops all motion.",
+    order: 26,
+  },
+  {
+    slug: "status-pill",
+    designDecisions: [
+      "The pill is controlled: the host owns the process and passes `state`, so the pill never claims a save succeeded. Keep the error state actionable (Retry) rather than letting it sit as a dead label.",
+      "Width is measured, not guessed. A hidden copy of the current face sizes the capsule and the width transitions to it, so a longer label never jumps the layout.",
+    ],
+    pairsWith: ["progressive-action", "failure-recovery"],
+    name: "Status Pill",
+    tagline: "One capsule that morphs through idle, saving, saved and failed.",
+    summary:
+      "Saving is a small story: a draft, some work, a padlock closing, sometimes a failure. This pill tells it in one place. As the state changes its width eases to fit the new label, the old face blurs away while the new one slides in, and the icons draw themselves: a ring that fills with real progress, a padlock whose shackle closes, a check, an alert. It is fully controlled, announces every label politely, and becomes a real button when a state — usually error — needs an action.",
+    category: "Systems",
+    tags: ["status", "progress", "morph", "feedback", "button"],
+    status: "stable",
+    tech: ["React", "CSS transitions", "SVG", "ResizeObserver"],
+    dependencies: [],
+    files: [
+      {
+        path: "components/lab/status-pill/status-pill.tsx",
+        kind: "component",
+        type: "registry:component",
+      },
+      {
+        path: "components/lab/status-pill/status-pill.css",
+        kind: "styles",
+        type: "registry:file",
+      },
+    ],
+    preview: {
+      devices: ["desktop", "mobile"],
+      controls: [
+        {
+          kind: "choice",
+          id: "tone",
+          label: "Tone",
+          options: [
+            { value: "ink", label: "Ink" },
+            { value: "paper", label: "Paper" },
+            { value: "acid", label: "Acid" },
+          ],
+        },
+        {
+          kind: "toggle",
+          id: "offline",
+          label: "Simulate offline",
+        },
+        {
+          kind: "slider",
+          id: "delay",
+          label: "Save delay",
+          min: 400,
+          max: 4000,
+          step: 100,
+          unit: "ms",
+        },
+      ],
+      defaults: {
+        tone: "ink",
+        offline: false,
+        delay: 1400,
+      },
+      hint: "Type in the document to start a save. Turn on offline to see it fail, then press the pill to retry.",
+    },
+    props: [
+      {
+        name: "state",
+        type: '"idle" | "working" | "done" | "error"',
+        description: "Where the process is. The component is fully controlled.",
+      },
+      {
+        name: "labels",
+        type: "Partial<Record<StatusPillState, string>>",
+        default: '{ idle: "Ready", working: "Working…", done: "Done", error: "Failed" }',
+        description: "Label for each state. Missing entries use the defaults.",
+      },
+      {
+        name: "progress",
+        type: "number",
+        description:
+          "Progress of the working state from 0 to 1; fills the ring. Leave it out for an indeterminate spinner.",
+      },
+      {
+        name: "showPercent",
+        type: "boolean",
+        default: "false",
+        description: "Append a tabular percentage to the working label when progress is set.",
+      },
+      {
+        name: "tone",
+        type: '"ink" | "paper" | "acid"',
+        default: '"ink"',
+        description: "Surface of the pill. Success and error accents adapt to each tone.",
+      },
+      {
+        name: "doneIcon",
+        type: '"lock" | "check"',
+        default: '"lock"',
+        description: "Glyph for the done state: a padlock that closes, or a check that draws itself.",
+      },
+      {
+        name: "icon",
+        type: "Partial<Record<StatusPillState, ReactNode>>",
+        description: "Replace the built-in glyph of any state with your own node.",
+      },
+      {
+        name: "onClick",
+        type: "() => void",
+        description:
+          "Turns the pill into a real button. It only acts in `actionStates`, e.g. to retry a failed sync.",
+      },
+      {
+        name: "actionStates",
+        type: "StatusPillState[]",
+        default: '["error"]',
+        description: "States in which the pill is actionable and `onClick` fires.",
+      },
+    ],
+    accessibility: [
+      "A visually hidden role=\"status\" region with aria-live=\"polite\" announces each new label once; the visible faces are aria-hidden so nothing is read twice.",
+      "With onClick the pill is a native button named by its current label. It stays the same element across states, so focus is never lost when a retry moves error to working.",
+      "Outside actionStates the button is aria-disabled and leaves the tab order, unless it already holds focus.",
+      "Reduced motion: states swap instantly, the width does not animate, and nothing draws; the spinner is replaced by a still arc, and the label alone carries the meaning.",
+    ],
+    usage: `import { StatusPill } from "@/components/lab/status-pill/status-pill";
+
+export function SaveStatus({ state, progress, retry }) {
+  return (
+    <StatusPill
+      state={state}
+      progress={progress}
+      showPercent
+      labels={{
+        idle: "Draft",
+        working: "Saving…",
+        done: "Saved",
+        error: "Sync failed · Retry",
+      }}
+      onClick={retry}
+    />
+  );
+}`,
+    demoNote:
+      "A document editor header. Typing starts a debounced save: the pill goes from Draft to Saving with a filling ring, then closes a padlock on Saved. With offline on, the same save fails and the pill becomes a Retry button.",
+    order: 27,
+  },
+  {
+    slug: "scramble-text",
+    designDecisions: [
+      "Every character is a fixed cell sized by its real glyph, so the line never reflows while it decodes. The price is that kerning and ligatures between letters are not applied; at display sizes this is rarely visible.",
+      "Decoding is a statement about arrival. Use it for headlines and state changes, not for text people need to scan or copy straight away.",
+    ],
+    pairsWith: ["number-drift", "velocity-marquee"],
+    name: "Scramble Text",
+    tagline: "Headlines that decode from glyph soup, one character at a time.",
+    summary:
+      "A line of type resolves left to right out of random glyphs: each character locks in with a flash of highlight, and the real string is what assistive tech reads, once. It starts on mount, on scroll into view, on hover, or when you call play(); changing the text replays it. Nothing shifts while it runs, and reduced motion shows the final text immediately.",
+    category: "Motion",
+    tags: ["text", "type", "decode", "reveal", "headline"],
+    status: "stable",
+    tech: ["React", "requestAnimationFrame", "IntersectionObserver"],
+    dependencies: [],
+    files: [
+      {
+        path: "components/lab/scramble-text/scramble-text.tsx",
+        kind: "component",
+        type: "registry:component",
+      },
+      {
+        path: "components/lab/scramble-text/scramble-text.css",
+        kind: "styles",
+        type: "registry:file",
+      },
+    ],
+    preview: {
+      devices: ["desktop", "mobile"],
+      controls: [
+        {
+          kind: "slider",
+          id: "duration",
+          label: "Duration",
+          min: 300,
+          max: 2400,
+          step: 100,
+          unit: "ms",
+        },
+        {
+          kind: "choice",
+          id: "charset",
+          label: "Charset",
+          options: [
+            { value: "letters", label: "Letters" },
+            { value: "symbols", label: "Symbols" },
+            { value: "binary", label: "Binary" },
+          ],
+        },
+        {
+          kind: "choice",
+          id: "trigger",
+          label: "Trigger",
+          options: [
+            { value: "mount", label: "Mount" },
+            { value: "inview", label: "In view" },
+            { value: "hover", label: "Hover" },
+            { value: "manual", label: "Manual" },
+          ],
+        },
+      ],
+      defaults: {
+        duration: 900,
+        charset: "letters",
+        trigger: "mount",
+      },
+      hint: "Use Decode again to replay, pick a phrase from the list, or switch the trigger to hover and move over the headline.",
+    },
+    props: [
+      {
+        name: "text",
+        type: "string",
+        description: "The final string. Changing it replays the decode.",
+      },
+      {
+        name: "as",
+        type: "ElementType",
+        default: '"span"',
+        description: 'Element to render, e.g. "h1" or "p".',
+      },
+      {
+        name: "duration",
+        type: "number",
+        default: "900",
+        description: "Total decode time in milliseconds, until the last character locks.",
+      },
+      {
+        name: "stagger",
+        type: "number",
+        description:
+          "Gap in milliseconds between one character locking and the next. Omit it for even spacing over the last ~78% of the duration; a fixed value is compressed for long text.",
+      },
+      {
+        name: "charset",
+        type: "string",
+        default: "letters",
+        description:
+          "Glyphs drawn from while a character is unresolved. SCRAMBLE_CHARSETS exports letters, symbols and binary.",
+      },
+      {
+        name: "trigger",
+        type: '"mount" | "inview" | "hover" | "manual"',
+        default: '"mount"',
+        description:
+          "When the decode starts: on first render, on first scroll into view, on pointer enter or focus, or only through play() and replayKey.",
+      },
+      {
+        name: "replayKey",
+        type: "string | number",
+        description: "Change it to replay the decode.",
+      },
+      {
+        name: "onDone",
+        type: "() => void",
+        description: "Called once every character has locked in.",
+      },
+      {
+        name: "ref",
+        type: "Ref<ScrambleTextHandle>",
+        description: "Exposes play() to replay the decode imperatively.",
+      },
+      {
+        name: "tabIndex",
+        type: "number",
+        description:
+          "Makes the element focusable. With trigger=\"hover\", pass 0 so keyboard users can start the decode by focusing it.",
+      },
+    ],
+    accessibility: [
+      "The real text is exposed once through a visually hidden copy; the scrambling layer is aria-hidden, so a screen reader never hears glyph soup.",
+      "Server markup is the final text, so it reads and indexes without JavaScript.",
+      "Reduced motion: the final text appears immediately, with no soup and no flash.",
+      "Hover is never the only way in: the hover trigger also starts on focus, and play() works for any trigger.",
+    ],
+    usage: `import { useRef } from "react";
+import {
+  ScrambleText,
+  type ScrambleTextHandle,
+} from "@/components/lab/scramble-text/scramble-text";
+
+export function Hero() {
+  const ref = useRef<ScrambleTextHandle>(null);
+  return (
+    <ScrambleText
+      ref={ref}
+      as="h1"
+      text="Set in type. Built to move."
+      duration={900}
+      trigger="inview"
+      onDone={() => console.log("decoded")}
+    />
+  );
+}`,
+    demoNote:
+      "An editorial hero. The headline decodes on the chosen trigger; a list of phrases drives a second line that replays whenever its text changes, and Cycle steps through them.",
+    order: 28,
+  },
+  {
+    slug: "fan-stack",
+    designDecisions: [
+      "The fan is a spatial index of a small set. It suits three to seven items you recognise by sight; past that, use a grid or a list.",
+      "Hover is a convenience, never the only path: the stack is a real disclosure button, and touch and keyboard open it the same way.",
+    ],
+    pairsWith: ["focus-stack", "shared-moment-gallery"],
+    name: "Fan Stack",
+    tagline: "A pile of cards that fans into an arc so you can pick one by sight.",
+    summary:
+      "Recent files, receipts, photos and drafts are things people recognise by their face, not their name. Fan Stack keeps them as a tidy pile until asked, then spreads them on springs: neighbours part around the card you point at, and a pick lifts forward and straightens while the rest tuck back. The stack is a real disclosure button, the fanned cards are a keyboard list, and reduced motion swaps the arc for a plain row.",
+    category: "Media",
+    tags: ["cards", "stack", "disclosure", "spring", "keyboard"],
+    status: "stable",
+    tech: ["React", "CSS transforms", "linear() easing", "ARIA disclosure"],
+    dependencies: [],
+    files: [
+      {
+        path: "components/lab/fan-stack/fan-stack.tsx",
+        kind: "component",
+        type: "registry:component",
+      },
+      {
+        path: "components/lab/fan-stack/fan-stack.css",
+        kind: "styles",
+        type: "registry:file",
+      },
+    ],
+    preview: {
+      devices: ["desktop", "mobile"],
+      controls: [
+        {
+          kind: "slider",
+          id: "spread",
+          label: "Spread (degrees)",
+          min: 24,
+          max: 110,
+          step: 2,
+        },
+        {
+          kind: "slider",
+          id: "lift",
+          label: "Lift",
+          min: 8,
+          max: 64,
+          step: 2,
+          unit: "px",
+        },
+        {
+          kind: "choice",
+          id: "trigger",
+          label: "Opens on",
+          options: [
+            { value: "hover", label: "Hover" },
+            { value: "click", label: "Click" },
+          ],
+        },
+      ],
+      defaults: {
+        spread: 64,
+        lift: 28,
+        trigger: "hover",
+      },
+      hint: "Hover the stack, or tab to the button and press Enter. Arrow keys move along the fan, Enter lifts a card, Esc returns.",
+    },
+    props: [
+      {
+        name: "items",
+        type: "{ id: string; title: string; meta?: string; visual: ReactNode }[]",
+        description:
+          "The cards, back to front. `visual` is the card face; the last item sits on top of the closed stack.",
+      },
+      {
+        name: "open / defaultOpen / onOpenChange",
+        type: "boolean / boolean / (open: boolean) => void",
+        default: "false",
+        description: "Controlled or uncontrolled open state of the fan.",
+      },
+      {
+        name: "selectedId / defaultSelectedId / onSelect",
+        type: "string | null / string | null / (id: string | null) => void",
+        default: "null",
+        description:
+          "The lifted card. `onSelect` reports the picked id, or `null` when the pick is dismissed.",
+      },
+      {
+        name: "spread",
+        type: "number",
+        default: "64",
+        description: "Total fan angle in degrees, end card to end card.",
+      },
+      {
+        name: "lift",
+        type: "number",
+        default: "28",
+        description: "How far in px a hovered or picked card rises out of the fan.",
+      },
+      {
+        name: "trigger",
+        type: '"hover" | "click"',
+        default: '"hover"',
+        description:
+          "Whether a mouse hover fans the stack out. Click, tap and keyboard always work.",
+      },
+      {
+        name: "cardWidth",
+        type: "number",
+        default: "150",
+        description:
+          "Card width in px (cards are 3:4). The whole stack scales down to fit a narrower parent.",
+      },
+      {
+        name: "label",
+        type: "string",
+        default: '"Items"',
+        description: "Accessible name of the stack, used on the disclosure button and the list.",
+      },
+    ],
+    accessibility: [
+      "The stack is a button with aria-expanded and aria-controls pointing at the card list; the closed pile is hidden from assistive tech and not tabbable.",
+      "Fanned cards are list items holding buttons with a roving tabindex: ArrowLeft/Right/Up/Down, Home and End move; Enter or Space lifts a card (aria-pressed).",
+      "Escape, or pressing the lifted card again, returns to the stack and puts focus back on the disclosure button.",
+      "Touch uses tap to open and pick; a tap outside returns to the stack. Hover never carries a function that is not also on click and keyboard.",
+      "A polite live region announces the fan and the lifted card.",
+      "With prefers-reduced-motion the arc, springs and lift are replaced by a plain scrollable row that fades in; the picked card gets an outline instead of moving.",
+    ],
+    usage: `import { FanStack } from "@/components/lab/fan-stack/fan-stack";
+
+const files = [
+  { id: "poster", title: "Open Studio", meta: "PDF · 6 MB", visual: <PosterThumb /> },
+  { id: "sheet", title: "Q3 regions", meta: "XLSX · 184K", visual: <SheetThumb /> },
+  { id: "photo", title: "Serra at dusk", meta: "JPG · 4 MB", visual: <PhotoThumb /> },
+];
+
+export function RecentFiles() {
+  const [picked, setPicked] = useState<string | null>(null);
+  return (
+    <FanStack
+      items={files}
+      label="Recent files"
+      selectedId={picked}
+      onSelect={setPicked}
+      spread={64}
+    />
+  );
+}`,
+    demoNote:
+      "A recent-files tray with five original flat-art cards. Fan it with hover, click or the keyboard, lift a file, and the strip below reports what you picked.",
+    order: 29,
+  },
+  {
+    slug: "radial-menu",
+    designDecisions: [
+      "Selection is by angle from the press point, not by distance, so the gesture is a flick rather than aim-and-travel, and a centre dead zone keeps accidental releases from choosing anything.",
+      "Keep it to four to eight actions you use constantly; a ring is a shortcut surface, not a full menu.",
+    ],
+    pairsWith: ["spatial-command", "contextual-dock"],
+    name: "Radial Menu",
+    tagline: "Press and hold, flick toward an action, release.",
+    summary:
+      "A ring of four to eight actions blooms around the pointer on a press-and-hold, long-press or right-click. Move toward an action and it highlights by angle; release to choose, or release in the centre to cancel. It clamps inside the viewport, keeps tracking when the pointer leaves the target, and a focused target opens with Enter or Space into an ordinary role=menu with arrow keys.",
+    category: "Navigation",
+    tags: ["gesture", "context menu", "pointer", "touch", "keyboard"],
+    status: "stable",
+    tech: ["React", "Pointer Events", "Pointer capture", "Portal", "ARIA menu"],
+    dependencies: [],
+    files: [
+      {
+        path: "components/lab/radial-menu/radial-menu.tsx",
+        kind: "component",
+        type: "registry:component",
+      },
+      {
+        path: "components/lab/radial-menu/radial-menu.css",
+        kind: "styles",
+        type: "registry:file",
+      },
+    ],
+    preview: {
+      devices: ["desktop", "mobile"],
+      controls: [
+        {
+          kind: "slider",
+          id: "radius",
+          label: "Radius",
+          min: 56,
+          max: 120,
+          step: 2,
+          unit: "px",
+        },
+        {
+          kind: "slider",
+          id: "holdDelay",
+          label: "Hold delay",
+          min: 150,
+          max: 800,
+          step: 50,
+          unit: "ms",
+        },
+        {
+          kind: "choice",
+          id: "trigger",
+          label: "Opens on",
+          options: [
+            { value: "both", label: "Hold + right-click" },
+            { value: "hold", label: "Hold" },
+            { value: "contextmenu", label: "Right-click" },
+          ],
+        },
+      ],
+      defaults: {
+        radius: 84,
+        holdDelay: 350,
+        trigger: "both",
+      },
+      hint: "Press and hold a card, move toward an action, release. Right-click, or focus a card and press Enter, for the sticky keyboard ring.",
+    },
+    props: [
+      {
+        name: "items",
+        type: "{ id: string; label: string; icon: ReactNode; disabled?: boolean }[]",
+        description: "Four to eight actions, laid out clockwise from the top.",
+      },
+      {
+        name: "onSelect",
+        type: "(item: RadialMenuItem) => void",
+        description: "Called with the chosen item after the ring has closed.",
+      },
+      {
+        name: "radius",
+        type: "number",
+        default: "84",
+        description: "Distance in px from the press point to the centre of each action.",
+      },
+      {
+        name: "holdDelay",
+        type: "number",
+        default: "350",
+        description: "Milliseconds a press must be held before the ring opens.",
+      },
+      {
+        name: "trigger",
+        type: '"hold" | "contextmenu" | "both"',
+        default: '"both"',
+        description: "Press-and-hold and long-press, right-click, or either.",
+      },
+      {
+        name: "children",
+        type: "ReactNode",
+        description: "The target the gesture attaches to.",
+      },
+      {
+        name: "label / targetLabel",
+        type: "string",
+        default: '"Actions"',
+        description: "Accessible names for the menu and for the target group.",
+      },
+      {
+        name: "focusable",
+        type: "boolean",
+        default: "true",
+        description:
+          "Makes the target a tab stop so Enter or Space can open the ring. Turn off when the child is already focusable.",
+      },
+      {
+        name: "onOpenChange",
+        type: "(open: boolean) => void",
+        description: "Fires when the ring opens or closes.",
+      },
+    ],
+    accessibility: [
+      "The ring is role=menu with role=menuitem buttons, each named by its label; the focused target opens it with Enter, Space, the Menu key or Shift+F10.",
+      "On open, focus moves into the ring (the first action for keyboard users). ArrowLeft/Right/Up/Down cycle, Home and End jump, Enter or Space chooses, Escape or Tab closes and returns focus to where it was.",
+      "A hold ring shows progress while pressing. A press that moves more than a few pixels, or ends early, is treated as an ordinary click or scroll and never opens the ring.",
+      "Pointer capture keeps the gesture alive when the pointer leaves the target; pointer cancel, scroll, resize and Escape all close the ring without choosing.",
+      "Touch: long-press opens the ring and the native context menu is suppressed only during the gesture; the ring clamps inside the visible viewport.",
+      "With prefers-reduced-motion the ring appears at once with no staggered pop or hold-ring animation. Disabled actions stay visible and are skipped by keyboard and pointer.",
+    ],
+    usage: `import { RadialMenu } from "@/components/lab/radial-menu/radial-menu";
+
+const actions = [
+  { id: "pin", label: "Pin", icon: <PinIcon /> },
+  { id: "duplicate", label: "Duplicate", icon: <CopyIcon /> },
+  { id: "colour", label: "Colour", icon: <DropIcon /> },
+  { id: "share", label: "Share", icon: <ShareIcon /> },
+  { id: "delete", label: "Delete", icon: <TrashIcon /> },
+];
+
+export function BoardCard({ card }) {
+  return (
+    <RadialMenu
+      items={actions}
+      label={\`Actions for \${card.title}\`}
+      onSelect={(item) => run(item.id, card)}
+    >
+      <Card {...card} />
+    </RadialMenu>
+  );
+}`,
+    demoNote:
+      "A moodboard with three cards. Hold or right-click one for Pin, Duplicate, Colour, Share and Delete; each action changes the board and the status line says what happened.",
+    order: 30,
+  },
+  {
+    slug: "magnetic-dock",
+    name: "Magnetic Dock",
+    tagline: "Icons that lean toward the pointer, one soft wave at a time.",
+    summary:
+      "A horizontal dock whose icons scale up with a smooth falloff as the pointer travels along it. Neighbours part to make room without the dock jittering, a label chip follows the hovered or focused item, and a dot marks the current one. Arrow keys magnify the focused icon as if it were hovered; touch and coarse pointers skip the effect and keep full-size tap targets.",
+    category: "Navigation",
+    tags: ["dock", "toolbar", "pointer", "navigation"],
+    status: "stable",
+    tech: ["React", "Pointer Events", "CSS transforms"],
+    dependencies: [],
+    files: [
+      {
+        path: "components/lab/magnetic-dock/magnetic-dock.tsx",
+        kind: "component",
+        type: "registry:component",
+      },
+      {
+        path: "components/lab/magnetic-dock/magnetic-dock.css",
+        kind: "styles",
+        type: "registry:file",
+      },
+    ],
+    preview: {
+      devices: ["desktop", "mobile"],
+      controls: [
+        {
+          kind: "slider",
+          id: "magnification",
+          label: "Magnification",
+          min: 1,
+          max: 2.2,
+          step: 0.1,
+          unit: "multiplier",
+        },
+        {
+          kind: "slider",
+          id: "range",
+          label: "Reach",
+          min: 60,
+          max: 260,
+          step: 10,
+          unit: "px",
+        },
+        {
+          kind: "slider",
+          id: "size",
+          label: "Icon size",
+          min: 32,
+          max: 64,
+          step: 2,
+          unit: "px",
+        },
+      ],
+      defaults: { magnification: 1.7, range: 140, size: 48 },
+      hint: "Sweep the pointer along the dock, or focus it and use the arrow keys.",
+    },
+    props: [
+      {
+        name: "items",
+        type: "{ id: string; label: string; icon: ReactNode; href?: string; tint?: string; onSelect?: (item) => void }[]",
+        description:
+          "The dock entries. An item with an href renders as a link; icons are decorative and hidden from assistive tech, the label names the control.",
+      },
+      {
+        name: "activeId",
+        type: "string",
+        description: "The current item. It gets the dot underneath and aria-current.",
+      },
+      {
+        name: "size",
+        type: "number",
+        default: "48",
+        description: "Resting tile size in px. Shrinks on its own in a narrow container.",
+      },
+      {
+        name: "magnification",
+        type: "number",
+        default: "1.7",
+        description: "Peak scale under the pointer, from 1 (off) to 2.2.",
+      },
+      {
+        name: "range",
+        type: "number",
+        default: "140",
+        description: "Distance in px over which the effect fades out, measured along the dock.",
+      },
+      {
+        name: "onSelect",
+        type: "(id: string, item: MagneticDockItem) => void",
+        description: "Fired when an item is activated by pointer, touch or keyboard.",
+      },
+      {
+        name: "label",
+        type: "string",
+        default: '"Dock"',
+        description: "Accessible name of the toolbar.",
+      },
+    ],
+    accessibility: [
+      "The dock is a toolbar with a roving tab stop: Tab enters once, arrow keys move between items.",
+      "The focused icon magnifies and shows its label, so keyboard users get the same feedback as pointer users.",
+      "The current item carries aria-current; icons are aria-hidden and each control is named by its label.",
+      "Coarse pointers get no magnification, and prefers-reduced-motion removes the scaling animation while labels still appear.",
+    ],
+    usage: `import { MagneticDock } from "@/components/lab/magnetic-dock/magnetic-dock";
+
+export function Apps() {
+  return (
+    <MagneticDock
+      label="Apps"
+      activeId="mail"
+      items={[
+        { id: "mail", label: "Mail", icon: <MailIcon /> },
+        { id: "files", label: "Files", icon: <FilesIcon /> },
+        { id: "notes", label: "Notes", icon: <NotesIcon /> },
+      ]}
+      onSelect={(id) => open(id)}
+    />
+  );
+}`,
+    demoNote:
+      "An app switcher on a desk. Sweep the pointer along it to see the wave, or Tab in and use the arrow keys.",
+    designDecisions: [
+      "The falloff is a cosine, so the peak is soft and the neighbours ease away rather than snapping to a step.",
+      "Layout is computed from the same model that draws the icons, so the dock stays centred while it breathes.",
+    ],
+    pairsWith: ["spatial-command", "continuity-tabs"],
+    order: 31,
+  },
+  {
+    slug: "keycap-button",
+    name: "Keycap Button",
+    tagline: "A call to action with the weight of a real key.",
+    summary:
+      "A chunky keycap that sinks under the finger. Release runs your async handler and the label moves from idle to working to done, then resets. Press it with the pointer, Enter or Space, or bind a keyboard shortcut and the key presses itself. A failed handler shows an error face and pressing again retries.",
+    category: "Input",
+    tags: ["button", "action", "feedback", "shortcut"],
+    status: "stable",
+    tech: ["React", "TypeScript", "CSS transforms"],
+    dependencies: [],
+    files: [
+      {
+        path: "components/lab/keycap-button/keycap-button.tsx",
+        kind: "component",
+        type: "registry:component",
+      },
+      {
+        path: "components/lab/keycap-button/keycap-button.css",
+        kind: "styles",
+        type: "registry:file",
+      },
+    ],
+    preview: {
+      devices: ["desktop", "mobile"],
+      controls: [
+        {
+          kind: "choice",
+          id: "tone",
+          label: "Tone",
+          options: [
+            { value: "acid", label: "Acid" },
+            { value: "ink", label: "Ink" },
+            { value: "paper", label: "Paper" },
+            { value: "coral", label: "Coral" },
+          ],
+        },
+        {
+          kind: "choice",
+          id: "size",
+          label: "Size",
+          options: [
+            { value: "sm", label: "Small" },
+            { value: "md", label: "Medium" },
+            { value: "lg", label: "Large" },
+          ],
+        },
+        { kind: "toggle", id: "fail", label: "Simulate failure" },
+        {
+          kind: "slider",
+          id: "duration",
+          label: "Working time",
+          min: 400,
+          max: 3000,
+          step: 100,
+          unit: "ms",
+        },
+      ],
+      defaults: { tone: "acid", size: "md", fail: false, duration: 1400 },
+      hint: "Press the key with the pointer, Enter or Space, or use the shown shortcut.",
+    },
+    props: [
+      { name: "label", type: "string", description: "Idle label, for example Send invoice." },
+      { name: "doneLabel", type: "string", default: '"Done"', description: "Shown with a check once onPress has resolved." },
+      { name: "workingLabel", type: "string", default: '"Working"', description: "Shown with a spinner while onPress is pending." },
+      { name: "errorLabel", type: "string", default: '"Try again"', description: "Shown after onPress rejects; pressing again retries." },
+      {
+        name: "onPress",
+        type: "() => void | Promise<void>",
+        description:
+          "Runs on release. Return a promise to keep the key sunk and show the working state until it settles; reject it to show the error state.",
+      },
+      { name: "tone", type: '"acid" | "ink" | "paper" | "coral"', default: '"acid"', description: "Colour of the cap." },
+      { name: "size", type: '"sm" | "md" | "lg"', default: '"md"', description: "Size of the key." },
+      {
+        name: "shortcut",
+        type: "string",
+        description: "A key hint drawn on the cap, such as ⌘ ↵, Ctrl+Enter or Mod+S. Mod means ⌘ on Apple platforms and Ctrl elsewhere.",
+      },
+      { name: "bindShortcut", type: "boolean", default: "false", description: "Also listen for the shortcut on the whole window and press the key." },
+      { name: "resetAfter", type: "number", default: "1800", description: "Milliseconds the done state stays before the label returns. 0 keeps it." },
+      { name: "disabled", type: "boolean", default: "false", description: "Prevents pressing." },
+    ],
+    accessibility: [
+      "A native button: Enter and Space press it, with the same sinking motion as a pointer press.",
+      "The button is aria-disabled while working, and a polite status region announces working, done and error.",
+      "The shortcut is exposed through aria-keyshortcuts.",
+      "prefers-reduced-motion removes the sink and spinner animation; the state is still carried by the label.",
+    ],
+    usage: `import { KeycapButton } from "@/components/lab/keycap-button/keycap-button";
+
+export function Send() {
+  return (
+    <KeycapButton
+      label="Send invoice"
+      doneLabel="Sent"
+      shortcut="Mod+Enter"
+      bindShortcut
+      onPress={async () => {
+        await sendInvoice();
+      }}
+    />
+  );
+}`,
+    demoNote:
+      "A composer with a Send key. Press it, then switch on failure to see the error face and retry.",
+    designDecisions: [
+      "The key stays sunk while the promise is pending, so the control tells you it is busy without a separate spinner element.",
+      "A promise that settles instantly still shows the working face briefly, so the state change is never a flash.",
+    ],
+    pairsWith: ["hold-to-confirm", "progressive-action"],
     order: 32,
   },
 ];
@@ -3907,20 +4102,20 @@ export const HOME_FEATURED_SLUGS = [
   "inverted-cursor",
   "adaptive-composer",
   "agent-review",
-  "evidence-source",
   "spatial-command",
-  "morphing-metadata",
-  "contextual-dock",
   "hold-to-confirm",
   "progressive-action",
   "trace-trail",
   "focus-stack",
   "inline-diff",
   "lens-reveal",
-  "undo-window",
-  "permission-scope",
-  "failure-recovery",
   "scrub-number",
+  "magnetic-dock",
+  "keycap-button",
+  "spotlight-cards",
+  "scramble-text",
+  "status-pill",
+  "fan-stack",
 ] as const;
 
 const HOME_SET = new Set<string>(HOME_FEATURED_SLUGS);

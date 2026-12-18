@@ -1,0 +1,150 @@
+/* SAMPLE SCENE — desk app switcher (demo only, not shipped code). */
+
+.dm-md-root {
+  position: relative;
+  height: 100%;
+  min-height: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 18px 18px 14px;
+  background: #cad9e8;
+  color: #252620;
+  overflow: hidden;
+  font-family: var(--font-lab-sans, ui-sans-serif, system-ui, sans-serif);
+}
+
+.dm-md-bar {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  right: 18px;
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-lab-mono, ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.dm-md-window {
+  width: min(430px, 100%);
+  background: #f3f1e8;
+  border: 1px solid #252620;
+  border-radius: 12px;
+  box-shadow: 6px 6px 0 #252620;
+  overflow: hidden;
+  animation: dm-md-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes dm-md-in {
+  from {
+    opacity: 0.4;
+    transform: translateY(6px);
+  }
+}
+
+.dm-md-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid #252620;
+  background: #ecebe2;
+}
+
+.dm-md-lights {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.dm-md-lights i {
+  width: 8px;
+  height: 8px;
+  border: 1px solid #252620;
+  border-radius: 50%;
+}
+
+.dm-md-apptitle {
+  flex: 1;
+  text-align: center;
+  font-family: var(--font-lab-mono, ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.dm-md-swatch {
+  width: 14px;
+  height: 14px;
+  border: 1px solid #252620;
+  border-radius: 4px;
+}
+
+.dm-md-body {
+  padding: 18px 20px 20px;
+}
+
+.dm-md-headline {
+  margin: 0;
+  font-size: clamp(1.4rem, 5vw, 1.9rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.dm-md-lines {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
+.dm-md-lines li {
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(37, 38, 32, 0.18);
+}
+
+.dm-md-meta {
+  margin: 12px 0 0;
+  font-family: var(--font-lab-mono, ui-monospace, monospace);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(37, 38, 32, 0.7);
+}
+
+.dm-md-status {
+  margin: 0;
+  font-family: var(--font-lab-mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
+  color: rgba(37, 38, 32, 0.78);
+  text-align: center;
+}
+
+.dm-md-dock {
+  margin-top: 10px;
+  width: 100%;
+  padding-bottom: 6px;
+}
+
+@media (max-width: 480px) {
+  .dm-md-root {
+    padding: 14px 10px 10px;
+    min-height: 440px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-md-window {
+    animation: none;
+  }
+}

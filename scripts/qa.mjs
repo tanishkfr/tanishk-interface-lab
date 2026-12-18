@@ -169,10 +169,7 @@ async function run() {
     ["07-inverted-cursor.png", "inverted-cursor", null],
     ["08-adaptive-composer.png", "adaptive-composer", null],
     ["09-agent-review.png", "agent-review", null],
-    ["10-evidence-source.png", "evidence-source", null],
     ["11-command-menu.png", "spatial-command", "menu"],
-    ["12-morphing-metadata.png", "morphing-metadata", "expanded"],
-    ["13-contextual-dock.png", "contextual-dock", null],
     ["14-extra-experiment-01.png", "hold-to-confirm", null],
     ["15-extra-experiment-02.png", "focus-stack", null],
   ];
@@ -200,25 +197,6 @@ async function run() {
         );
       } else {
         problems.push("[command-menu] no trigger button found in #demo-root");
-      }
-    }
-    if (mode === "expanded") {
-      const toggle = page
-        .frameLocator(".component-preview-frame")
-        .locator("#demo-root button", { hasText: /details/i })
-        .first();
-      if (await toggle.count()) {
-        await toggle.click().catch(() => {});
-        await settle(page, 600);
-        check(
-          (await page
-            .frameLocator(".component-preview-frame")
-            .locator("#demo-root dl")
-            .count()) > 0,
-          "[morphing-metadata] expanding did not reveal a detail list",
-        );
-      } else {
-        problems.push("[morphing-metadata] no expand button found");
       }
     }
     await shot(page, file);

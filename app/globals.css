@@ -18,3 +18,7 @@
 @import "./styles/sitenav.css";
 @import "./styles/splash.css";
 @import "./styles/how-its-built.css";
+@import "./styles/components-page.css";
+
+/* "lit": a preview is on, because the card is hovered OR its autoplay loop has it switched on (data-lit). */
+@custom-variant lit (&:where(.group\/preview:hover *, .group\/preview[data-lit] *));

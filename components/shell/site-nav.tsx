@@ -44,13 +44,24 @@ export function SiteNav({ sections }: { sections: NavSection[] }) {
     const el = shown === null ? null : cells.current[shown];
     const base = grid.current?.getBoundingClientRect().left ?? 0;
     const r = el?.getBoundingClientRect();
-    setMark(r ? { left: r.left - base, width: r.width } : null);
+    // +1: the next cell's 1px left border reads as part of this cell's dark box
+    setMark(r ? { left: r.left - base, width: r.width + 1 } : null);
   }, [shown]);
   useEffect(() => {
     measure();
     window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [measure]);
+    // Fonts, the scrollbar and the splash hand-off all change cell widths after
+    // first paint; re-measure whenever the grid or the cell itself resizes.
+    const ro = new ResizeObserver(measure);
+    if (grid.current) ro.observe(grid.current);
+    const el = shown === null ? null : cells.current[shown];
+    if (el) ro.observe(el);
+    document.fonts?.ready.then(measure);
+    return () => {
+      window.removeEventListener("resize", measure);
+      ro.disconnect();
+    };
+  }, [measure, shown]);
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && (setHover(null), setMenu(false));
     window.addEventListener("keydown", esc);

@@ -24,14 +24,14 @@ export function ComponentLibrary({ entries }: { entries: DocEntry[] }) {
       <header className="library-head">
         <div>
           <h1>
-            Small details.
+            Small details,
             <br />
-            <em>Lasting impressions.</em>
+            <em>ready to install.</em>
           </h1>
           <p>
-            {entries.length} thoughtful interactions. Real previews, independent
-            source, and an installation command that gets you straight to
-            making.
+            {entries.length} interactions, running live. Watch them move, then
+            take just the one you need: each installs on its own with a single
+            command.
           </p>
         </div>
         <a
@@ -117,6 +117,7 @@ export function ComponentLibrary({ entries }: { entries: DocEntry[] }) {
           {filtered.map((e) => (
             <CatalogCard
               key={e.slug}
+              actions
               entry={{
                 ...e,
                 category: e.category as Category,

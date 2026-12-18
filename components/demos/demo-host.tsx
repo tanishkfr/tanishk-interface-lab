@@ -27,16 +27,7 @@ const DEMOS: Record<string, ComponentType<DemoProps>> = {
     () => import("@/components/demos/adaptive-composer"),
   ),
   "agent-review": dynamic(() => import("@/components/demos/agent-review")),
-  "evidence-source": dynamic(
-    () => import("@/components/demos/evidence-source"),
-  ),
   "spatial-command": dynamic(() => import("@/components/demos/spatial-command")),
-  "morphing-metadata": dynamic(
-    () => import("@/components/demos/morphing-metadata"),
-  ),
-  "contextual-dock": dynamic(
-    () => import("@/components/demos/contextual-dock"),
-  ),
   "hold-to-confirm": dynamic(
     () => import("@/components/demos/hold-to-confirm"),
   ),
@@ -47,21 +38,24 @@ const DEMOS: Record<string, ComponentType<DemoProps>> = {
   "focus-stack": dynamic(() => import("@/components/demos/focus-stack")),
   "inline-diff": dynamic(() => import("@/components/demos/inline-diff")),
   "lens-reveal": dynamic(() => import("@/components/demos/lens-reveal")),
-  "undo-window": dynamic(() => import("@/components/demos/undo-window")),
-  "permission-scope": dynamic(() => import("@/components/demos/permission-scope")),
-  "failure-recovery": dynamic(() => import("@/components/demos/failure-recovery")),
   "continuity-tabs": dynamic(() => import("@/components/demos/continuity-tabs")),
   "chapter-rail": dynamic(() => import("@/components/demos/chapter-rail")),
-  "elastic-sheet": dynamic(() => import("@/components/demos/elastic-sheet")),
   "reflow-grid": dynamic(() => import("@/components/demos/reflow-grid")),
   "spring-disclosure": dynamic(() => import("@/components/demos/spring-disclosure")),
   "quiet-status-stack": dynamic(() => import("@/components/demos/quiet-status-stack")),
   "liquid-segmented": dynamic(() => import("@/components/demos/liquid-segmented")),
-  "focus-frame": dynamic(() => import("@/components/demos/focus-frame")),
   "edge-reveal": dynamic(() => import("@/components/demos/edge-reveal")),
   "number-drift": dynamic(() => import("@/components/demos/number-drift")),
   "shared-moment-gallery": dynamic(() => import("@/components/demos/shared-moment-gallery")),
   "lightfield-surface": dynamic(() => import("@/components/demos/lightfield-surface")),
+  "spotlight-cards": dynamic(() => import("@/components/demos/spotlight-cards")),
+  "velocity-marquee": dynamic(() => import("@/components/demos/velocity-marquee")),
+  "status-pill": dynamic(() => import("@/components/demos/status-pill")),
+  "scramble-text": dynamic(() => import("@/components/demos/scramble-text")),
+  "fan-stack": dynamic(() => import("@/components/demos/fan-stack")),
+  "radial-menu": dynamic(() => import("@/components/demos/radial-menu")),
+  "magnetic-dock": dynamic(() => import("@/components/demos/magnetic-dock")),
+  "keycap-button": dynamic(() => import("@/components/demos/keycap-button")),
 };
 
 export function DemoHost({ slug, values }: { slug: string; values: Record<string, PreviewValue> }) {

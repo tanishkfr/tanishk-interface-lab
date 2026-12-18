@@ -1,0 +1,153 @@
+/* SAMPLE SCENE — long-form reading page (demo only, not shipped code). */
+
+.dm-vm-root {
+  height: 100%;
+  overflow: auto;
+  background: #f3f1e8;
+  color: #252620;
+  font-family: var(--lab-font-sans, ui-sans-serif, system-ui, sans-serif);
+}
+
+.dm-vm-band {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 12px 0 16px;
+  background: #f3f1e8;
+  border-bottom: 1px solid #252620;
+}
+
+.dm-vm-rowhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 clamp(14px, 3vw, 28px) 4px;
+}
+
+.dm-vm-eyebrow {
+  font-family: var(--font-lab-mono, ui-monospace, "SF Mono", Consolas, monospace);
+  font-size: 0.625rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #5b5c50;
+}
+
+.dm-vm-pause {
+  flex: none;
+  padding: 5px 12px;
+  border: 1px solid #252620;
+  border-radius: 99px;
+  background: #fbfaf5;
+  color: #252620;
+  font: inherit;
+  font-family: var(--font-lab-mono, ui-monospace, "SF Mono", Consolas, monospace);
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.dm-vm-pause:hover {
+  background: #e5e94b;
+}
+
+.dm-vm-pause[aria-pressed="true"] {
+  background: #252620;
+  color: #f3f1e8;
+}
+
+.dm-vm-pause:focus-visible {
+  outline: 2px solid #4f27e0;
+  outline-offset: 2px;
+}
+
+.dm-vm-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34em;
+  font-size: clamp(2.6rem, 8.6vw, 5.4rem);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  line-height: 1.04;
+  padding-block: 4px;
+}
+
+.dm-vm-star {
+  width: 0.5em;
+  height: 0.5em;
+  fill: #e5e94b;
+  stroke: #252620;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  margin-inline-start: 0.28em;
+}
+
+.dm-vm-gapline {
+  height: 8px;
+}
+
+.dm-vm-chip {
+  display: inline-block;
+  padding: 7px 17px 8px;
+  border: 1px solid #252620;
+  border-radius: 99px;
+  box-shadow: 2px 2px 0 #252620;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.dm-vm-article {
+  width: min(620px, 100%);
+  margin: 0 auto;
+  padding: clamp(28px, 6vw, 56px) clamp(18px, 4vw, 28px) clamp(60px, 10vw, 120px);
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  color: #3c3d33;
+}
+
+.dm-vm-article p {
+  margin: 0 0 1.25em;
+}
+
+.dm-vm-kicker {
+  font-family: var(--font-lab-mono, ui-monospace, "SF Mono", Consolas, monospace);
+  font-size: 0.6875rem !important;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #5b5c50;
+  margin-bottom: 12px !important;
+}
+
+.dm-vm-title {
+  margin: 0 0 22px;
+  font-size: clamp(2rem, 5.4vw, 3rem);
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  color: #252620;
+}
+
+.dm-vm-lede {
+  font-size: 1.25rem !important;
+  line-height: 1.5 !important;
+  color: #252620;
+}
+
+.dm-vm-article h3 {
+  margin: 1.8em 0 0.5em;
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: #252620;
+}
+
+.dm-vm-end {
+  padding-top: 18px;
+  border-top: 1px solid rgba(37, 38, 32, 0.25);
+  font-family: var(--font-lab-mono, ui-monospace, "SF Mono", Consolas, monospace);
+  font-size: 0.75rem !important;
+  letter-spacing: 0.06em;
+}

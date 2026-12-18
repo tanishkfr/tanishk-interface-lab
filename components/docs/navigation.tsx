@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { usePathname } from "next/navigation";
 export type DocEntry = {
   slug: string;
@@ -78,6 +78,9 @@ export function DocsNavigation({ entries }: { entries: DocEntry[] }) {
     </nav>
   );
 }
+const SIDEBAR_KEY = "lab-docs-sidebar";
+
+/** The component list sits open by default; the choice to fold it away is remembered. */
 export function DocsShell({
   entries,
   children,
@@ -85,10 +88,49 @@ export function DocsShell({
   entries: DocEntry[];
   children: React.ReactNode;
 }) {
+  const [collapsed, setCollapsed] = useState(false);
+  const navId = useId();
+
+  useEffect(() => {
+    // Restoring the saved choice after hydration keeps server and client markup identical.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reading localStorage is only possible after mount
+    if (localStorage.getItem(SIDEBAR_KEY) === "closed") setCollapsed(true);
+  }, []);
+
+  const toggle = () => {
+    setCollapsed((value) => {
+      localStorage.setItem(SIDEBAR_KEY, value ? "open" : "closed");
+      return !value;
+    });
+  };
+
   return (
-    <div className="docs-shell">
+    <div className="docs-shell" data-collapsed={collapsed ? "" : undefined}>
       <aside className="docs-sidebar">
-        <DocsNavigation entries={entries} />
+        <button
+          type="button"
+          className="docs-sidebar-toggle"
+          aria-expanded={!collapsed}
+          aria-controls={navId}
+          onClick={toggle}
+        >
+          <svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true" focusable="false">
+            <rect x="2.2" y="3" width="13.6" height="12" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            <path d="M7 3v12" stroke="currentColor" strokeWidth="1.5" />
+            <path
+              d={collapsed ? "M10.4 7.2 12.4 9l-2 1.8" : "M12.4 7.2 10.4 9l2 1.8"}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <span>{collapsed ? "Show list" : "Hide list"}</span>
+        </button>
+        <div id={navId} className="docs-sidebar-body" hidden={collapsed}>
+          <DocsNavigation entries={entries} />
+        </div>
       </aside>
       <details className="docs-mobile-navigation">
         <summary>Browse components</summary>

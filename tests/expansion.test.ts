@@ -18,12 +18,10 @@ import {
 const NEW_SLUGS = [
   "continuity-tabs",
   "chapter-rail",
-  "elastic-sheet",
   "reflow-grid",
   "spring-disclosure",
   "quiet-status-stack",
   "liquid-segmented",
-  "focus-frame",
   "edge-reveal",
   "number-drift",
   "shared-moment-gallery",
@@ -135,5 +133,5 @@ test("previous and next navigation reaches the new tail without dead ends", () =
     assert.ok(next || ordered.at(-1)?.slug === slug, `${slug} has a next or ends the list`);
   }
   assert.equal(ordered[0]?.slug, "signal-field");
-  assert.equal(ordered.at(-1)?.slug, "lightfield-surface");
+  assert.equal(ordered.at(-1)?.slug, "keycap-button");
 });

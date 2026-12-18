@@ -1,0 +1,218 @@
+/* /components — a wall of live, looping previews.
+   Cards are the preview; the Lab's ink hairlines, acid and offset shadows
+   carry the theme. Loaded last so it settles the older library rules. */
+
+.component-library .library-head {
+  align-items: flex-end;
+  padding: 6px 0 26px;
+}
+/* the same headline voice as Tools, Skills and Experiments */
+.component-library .library-head h1 {
+  font: 600 clamp(44px, 5vw, 76px) / 1 var(--lab-display);
+  letter-spacing: -0.04em;
+  margin: 0 0 22px;
+}
+.component-library .library-head h1 em {
+  font-family: inherit;
+  font-style: italic;
+  font-weight: inherit;
+  letter-spacing: inherit;
+}
+.component-library .library-head p {
+  max-width: 52ch;
+  font-size: 18px;
+  line-height: 1.6;
+  color: #62635a;
+}
+
+/* one calm toolbar: search · view, then pills · result line */
+.component-library .library-controls {
+  border-top: 1px solid var(--lab-ink);
+  padding-top: 14px;
+  gap: 18px;
+}
+.component-library .library-search input {
+  padding: 10px 0;
+  font-size: 15px;
+}
+.component-library .library-categories {
+  gap: 8px;
+  margin: 14px 0 6px;
+}
+.component-library .library-categories button {
+  border: 1px solid var(--lab-ink);
+  border-radius: 999px;
+  min-height: 34px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.18s, color 0.18s, transform 0.18s;
+}
+.component-library .library-categories button:hover {
+  background: var(--lab-acid);
+}
+.component-library .library-categories button[aria-pressed="true"] {
+  background: var(--lab-ink);
+  color: var(--lab-acid);
+}
+.component-library .library-result-line {
+  padding: 10px 0 18px;
+}
+
+/* the wall */
+.component-library .library-gallery {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px 20px;
+}
+.component-library .library-gallery .card {
+  border: 1px solid var(--lab-ink);
+  border-radius: 14px;
+  background: var(--lab-surface);
+  box-shadow: 0 0 0 var(--lab-ink);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.2, 1), box-shadow 0.25s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+.component-library .library-gallery .card:hover,
+.component-library .library-gallery .card:focus-within {
+  transform: translate(-3px, -3px);
+  box-shadow: 6px 6px 0 var(--lab-ink);
+}
+.component-library .library-gallery .card-preview {
+  height: auto;
+  aspect-ratio: 5 / 5.2;
+  border: 0;
+  border-bottom: 1px solid var(--lab-ink);
+  border-radius: 0;
+}
+.component-library .library-gallery .card:nth-child(n) .card-preview {
+  background: #ecebe2;
+}
+.component-library .library-gallery .card-strip {
+  padding: 14px 16px 12px;
+  min-height: 0;
+  flex: 1;
+}
+.component-library .library-gallery .card-name {
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+.component-library .library-gallery .card-cat {
+  font: 500 10.5px/1 var(--font-lab-mono), monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+.component-library .library-gallery .card-line {
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-line-clamp: 2;
+}
+
+/* previews drawn for the short home card are scaled up to fill the tall one */
+.component-library .library-gallery .card-preview[data-legacy] > * {
+  inset: auto;
+  top: 0;
+  left: 0;
+  width: calc(100% / 1.3);
+  height: calc(100% / 1.3);
+  transform: scale(1.3);
+  transform-origin: 0 0;
+}
+
+/* install row */
+.card-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  border-top: 1px solid var(--lab-ink);
+  position: relative;
+  z-index: 2;
+}
+.card-actions > * {
+  font: 600 12px/1 var(--font-lab-mono), monospace;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 12px 16px;
+  background: none;
+  border: 0;
+  color: var(--lab-ink);
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.18s;
+}
+.card-actions > a {
+  border-left: 1px solid var(--lab-ink);
+}
+.card-actions > *:hover,
+.card-actions > *:focus-visible {
+  background: var(--lab-acid);
+  outline: none;
+}
+
+@media (max-width: 1180px) {
+  .component-library .library-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .component-library .library-gallery {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .component-library .library-gallery .card:hover,
+  .component-library .library-gallery .card:focus-within {
+    transform: none;
+  }
+}
+
+/* collapsible component list (open by default) */
+.docs-sidebar-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--lab-ink);
+  border-radius: 999px;
+  background: none;
+  color: var(--lab-ink);
+  font: 600 11px/1 var(--font-lab-mono), monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.18s;
+}
+.docs-sidebar-toggle:hover,
+.docs-sidebar-toggle:focus-visible {
+  background: var(--lab-acid);
+  outline: none;
+}
+.docs-sidebar-body[hidden] {
+  display: none;
+}
+@media (min-width: 751px) {
+  .docs-shell {
+    transition: grid-template-columns 0.32s cubic-bezier(0.2, 0.9, 0.2, 1), gap 0.32s;
+  }
+  .docs-shell[data-collapsed] {
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 28px;
+  }
+  .docs-shell[data-collapsed] .docs-sidebar {
+    overflow: visible;
+    padding-right: 0;
+  }
+}
+@media (max-width: 750px) {
+  .docs-sidebar-toggle {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .docs-shell {
+    transition: none;
+  }
+}

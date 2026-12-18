@@ -1,0 +1,56 @@
+/* SAMPLE SCENE — product features page (demo only, not shipped code). */
+
+.dm-ssc-root {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: clamp(18px, 4vw, 44px);
+  background: #f3f1e8;
+  color: #252620;
+  font-family: var(--lab-font-sans, ui-sans-serif, system-ui, sans-serif);
+}
+
+.dm-ssc-page {
+  width: min(940px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(18px, 3vw, 30px);
+}
+
+.dm-ssc-eyebrow {
+  margin: 0;
+  font-family: var(--font-lab-mono, ui-monospace, "SF Mono", Consolas, monospace);
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #5b5c50;
+}
+
+.dm-ssc-title {
+  margin: 10px 0 0;
+  max-width: 17em;
+  font-size: clamp(1.5rem, 3.6vw, 2.35rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+.dm-ssc-status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-family: var(--font-lab-mono, ui-monospace, "SF Mono", Consolas, monospace);
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  color: #5b5c50;
+}
+
+.dm-ssc-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e5e94b;
+  box-shadow: 0 0 0 1px #252620;
+}

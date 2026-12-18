@@ -24,3 +24,22 @@
 - Kit fix: `.lk-stage` now fills its grid column (aspect-ratio + min-height was widening it under the panel).
 - Verified: lint 0 errors, tsc clean, `pnpm test` 468 pass, `pnpm build` ok.
 - Not pushed/deployed (needs `AUTHORIZE`). Record: C:\AI Workspace\missions\
+
+## 2026-12-18 — Components page redesign
+**Plan (approved by the owner).** Redesign `/components` after the Design Bookmark "Motion" reference, in the Lab's light theme: tall cards in a 3-column grid, each one real live element at natural size on a flat ground, looping by itself. Cut 8 weak components, add 8 genuinely useful ones, keep the total at 32. Header matches the sibling pages; collapsible sidebar, open by default.
+
+**Key decisions.**
+- Autoplay lives in `CatalogCard`: it lights a card while on screen (`data-inview` / `data-lit`); previews are CSS keyframe loops that pause off screen and stay still for reduced motion.
+- Cut: undo-window, permission-scope, failure-recovery, evidence-source, focus-frame, contextual-dock, morphing-metadata, elastic-sheet. Added: magnetic-dock, keycap-button, status-pill, scramble-text, spotlight-cards, velocity-marquee, fan-stack, radial-menu.
+- Registry orders renumbered 1-32; six of the new slugs join the home featured list (kept at 20); the What's new ledger announces "8 new components".
+- Owner asked for no parallel subagents (usage limits); the last previews were rebuilt one by one.
+
+**Built.** New `/components` layout, install row on each card (copy command, docs link), collapsible docs sidebar, navbar active-bar fix, 32 autoplaying previews, 8 new component packages (lab source, demo, preview, registry entry).
+
+**Verification.** tsc clean, eslint 0 errors, `pnpm test` 464 pass; the only failure is the ZIP test (`tar: Cannot connect to C:`), a Windows path issue in the test, unrelated to this work. Every card captured on desktop and the top of the page on mobile.
+
+**Review verdict.** No independent reviewer was run (kept usage low at the owner's request).
+
+**Next step.** Owner reviews the page; push needs `AUTHORIZE push`.
+
+**Workspace record.** `.aiw/components-wave` in this project (git-excluded).

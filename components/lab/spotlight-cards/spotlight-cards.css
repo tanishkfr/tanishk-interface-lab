@@ -1,0 +1,233 @@
+/* ============================================================
+   SPOTLIGHT CARDS — self-contained styles.
+   Tokens are declared on the root with fallbacks, so the group
+   carries its own theme into any codebase. The component writes
+   only custom properties: --ssc-lx/--ssc-ly on the root (light
+   in group space) and --mx/--my on each card (light in card
+   space). Nothing here depends on layout changing.
+   ============================================================ */
+
+.ssc-root {
+  --ssc-ink: #252620;
+  --ssc-text: #252620;
+  --ssc-muted: #5b5c50;
+  --ssc-surface: #faf9f3;
+  --ssc-hairline: rgba(37, 38, 32, 0.16);
+  --ssc-edge: var(--ssc-ink);
+  --ssc-focus: #4f27e0;
+  --ssc-gap: 14px;
+  --ssc-pad: 20px;
+  --ssc-on: 0.5;
+
+  position: relative;
+  container: ssc / inline-size;
+  color: var(--ssc-text);
+}
+
+.ssc-root[data-light="pointer"],
+.ssc-root[data-light="focus"] {
+  --ssc-on: 1;
+}
+
+/* A faint pool of light that sits behind the cards, so the gaps glow. */
+.ssc-pool {
+  position: absolute;
+  inset: -40px;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    calc(var(--ssc-size, 240px) * 1.15) circle at calc(var(--ssc-lx, -999px) + 40px)
+      calc(var(--ssc-ly, -999px) + 40px),
+    color-mix(in srgb, var(--ssc-glow, #e5e94b) 52%, transparent),
+    transparent 72%
+  );
+  opacity: var(--ssc-on);
+  transition: opacity 320ms ease;
+}
+
+.ssc-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--ssc-cols, 3), minmax(0, 1fr));
+  gap: var(--ssc-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ssc-item {
+  display: block;
+  min-width: 0;
+}
+
+.ssc-card {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ssc-radius, 18px);
+  background: var(--ssc-surface);
+  box-shadow: inset 0 0 0 1px var(--ssc-hairline);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ssc-card[data-interactive] {
+  cursor: pointer;
+}
+
+.ssc-card:focus-visible {
+  outline: 2px solid var(--ssc-focus);
+  outline-offset: 3px;
+}
+
+/* The surface catching the light, under the content. */
+.ssc-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    calc(var(--ssc-size, 240px) * 0.95) circle at var(--mx, -999px) var(--my, -999px),
+    color-mix(in srgb, var(--ssc-glow, #e5e94b) 46%, transparent),
+    transparent 100%
+  );
+  opacity: var(--ssc-on);
+  transition: opacity 320ms ease;
+}
+
+/* The border catching the light, over the content: a masked ring. */
+.ssc-ring {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  padding: 2px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    var(--ssc-size, 240px) circle at var(--mx, -999px) var(--my, -999px),
+    var(--ssc-edge) 0%,
+    color-mix(in srgb, var(--ssc-edge) 45%, transparent) 42%,
+    transparent 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  opacity: var(--ssc-on);
+  transition: opacity 320ms ease;
+}
+
+.ssc-body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--ssc-pad);
+}
+
+.ssc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.ssc-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: calc(var(--ssc-radius, 18px) * 0.55);
+  background: color-mix(in srgb, var(--ssc-glow, #e5e94b) 34%, var(--ssc-surface));
+  box-shadow: inset 0 0 0 1px var(--ssc-hairline);
+  color: var(--ssc-ink);
+}
+
+.ssc-icon svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+.ssc-tag {
+  font-family: var(--font-lab-mono, ui-monospace, "SF Mono", Consolas, monospace);
+  font-size: 0.625rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ssc-muted);
+}
+
+.ssc-title {
+  display: block;
+  font-family: var(--font-lab-sans, ui-sans-serif, system-ui, sans-serif);
+  font-size: 1.0625rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.ssc-text {
+  display: block;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ssc-muted);
+}
+
+.ssc-arrow {
+  display: inline-grid;
+  place-items: center;
+  margin-top: auto;
+  padding-top: 14px;
+  align-self: flex-start;
+  color: var(--ssc-ink);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ssc-card:hover .ssc-arrow,
+.ssc-card:focus-visible .ssc-arrow {
+  transform: translateX(4px);
+}
+
+@container ssc (max-width: 720px) {
+  .ssc-grid {
+    grid-template-columns: repeat(min(var(--ssc-cols, 3), 2), minmax(0, 1fr));
+  }
+}
+
+@container ssc (max-width: 440px) {
+  .ssc-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ssc-pool,
+  .ssc-sheen,
+  .ssc-ring,
+  .ssc-arrow {
+    transition: none;
+  }
+
+  .ssc-card:hover .ssc-arrow,
+  .ssc-card:focus-visible .ssc-arrow {
+    transform: none;
+  }
+}

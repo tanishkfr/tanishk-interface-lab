@@ -776,11 +776,8 @@ p {
   font-size: 13px;
   padding-top: 24px;
 }
-.demo-document--evidence-source > div,
 .demo-document--inline-diff > div,
-.demo-document--trace-trail > div,
-.demo-document--permission-scope > div,
-.demo-document--failure-recovery > div {
+.demo-document--trace-trail > div {
   height: auto !important;
   min-height: 100dvh;
 }

@@ -91,18 +91,6 @@ async function main() {
   // Mount the new experiments when requested, so the Vite build bundles
   // their components and styles as well as type-checking installed files.
   const examples = {
-    "undo-window": {
-      imports: 'import { UndoWindow } from "@/components/lab/undo-window/undo-window";',
-      element: '<UndoWindow entry={{ id: "fixture", label: "Sample", expiresAt: 4102444800000, status: "available" }} onUndo={() => {}} onExpire={() => {}} />',
-    },
-    "permission-scope": {
-      imports: 'import { PermissionScopeInspector } from "@/components/lab/permission-scope/permission-scope";',
-      element: '<PermissionScopeInspector request={{ id: "fixture", requester: "Assistant", purpose: "Review notes", resource: "Selected notes", requestedAccess: "read", denialEffect: "No access" }} status="request" onGrant={() => {}} onDeny={() => {}} />',
-    },
-    "failure-recovery": {
-      imports: 'import { FailureRecoverySurface } from "@/components/lab/failure-recovery/failure-recovery";',
-      element: '<FailureRecoverySurface title="Fixture export" phase="idle" steps={[{ id: "prepare", label: "Prepare", status: "pending" }]} preserved="No export started." retrySafety="unavailable" rollbackAvailable={false} />',
-    },
     "continuity-tabs": {
       imports: 'import { ContinuityTabs } from "@/components/lab/continuity-tabs/continuity-tabs";',
       element: '<div data-fixture="continuity-tabs"><ContinuityTabs defaultValue="one" tabs={[{ id: "one", label: "One", content: <p>Overview panel</p> }, { id: "two", label: "Two", content: <p>Activity panel</p> }]} /></div>',
@@ -110,10 +98,6 @@ async function main() {
     "chapter-rail": {
       imports: 'import { ChapterRail } from "@/components/lab/chapter-rail/chapter-rail";',
       element: '<div data-fixture="chapter-rail"><section id="fixture-chapter"><ChapterRail chapters={[{ id: "fixture-chapter", label: "Fixture chapter" }]} /></section></div>',
-    },
-    "elastic-sheet": {
-      imports: 'import { ElasticSheet } from "@/components/lab/elastic-sheet/elastic-sheet";',
-      element: '<ElasticSheet open title="Fixture sheet" onOpenChange={() => {}}><p>Sheet body</p></ElasticSheet>',
     },
     "reflow-grid": {
       imports: 'import { ReflowGrid } from "@/components/lab/reflow-grid/reflow-grid";',
@@ -130,10 +114,6 @@ async function main() {
     "liquid-segmented": {
       imports: 'import { LiquidSegmented } from "@/components/lab/liquid-segmented/liquid-segmented";',
       element: '<div data-fixture="liquid-segmented"><LiquidSegmented label="Fixture density" value="a" onChange={() => {}} options={[{ value: "a", label: "Compact" }, { value: "b", label: "Spacious" }]} /></div>',
-    },
-    "focus-frame": {
-      imports: 'import { FocusFrame } from "@/components/lab/focus-frame/focus-frame";',
-      element: '<div data-fixture="focus-frame"><FocusFrame label="Fixture field" value="" onChange={() => {}} hint="Fixture hint" /></div>',
     },
     "edge-reveal": {
       imports: 'import { EdgeReveal } from "@/components/lab/edge-reveal/edge-reveal";',
@@ -218,12 +198,10 @@ async function main() {
     const selectors = {
       "continuity-tabs": '[data-fixture="continuity-tabs"] .ct-root',
       "chapter-rail": '[data-fixture="chapter-rail"] .cr-root',
-      "elastic-sheet": ".es-panel",
       "reflow-grid": '[data-fixture="reflow-grid"] .rg-root',
       "spring-disclosure": '[data-fixture="spring-disclosure"] .sd-root',
       "quiet-status-stack": '[data-fixture="quiet-status-stack"] .qs-root',
       "liquid-segmented": '[data-fixture="liquid-segmented"] .ls-root',
-      "focus-frame": '[data-fixture="focus-frame"] .ff-root',
       "edge-reveal": '[data-fixture="edge-reveal"] .er-card',
       "number-drift": '[data-fixture="number-drift"] .nd-root',
       "shared-moment-gallery": '[data-fixture="shared-moment-gallery"] .smg-root',
