@@ -97,10 +97,13 @@ export function SiteNav({ sections }: { sections: NavSection[] }) {
             </Link>
           ))}
         </nav>
-        <Link href="/#collection" className="sn-cell sn-index" onMouseEnter={() => setHover(null)}>
-          <span className="sn-micro">The index</span>
-          <span className="sn-name">Explore <Icon name="arrow" width="15" height="15" /></span>
-        </Link>
+        <a href="https://tanishk.me" target="_blank" rel="noreferrer" className="sn-cell sn-index" aria-label="Portfolio, tanishk.me (opens in a new tab)" onMouseEnter={() => setHover(null)}>
+          <span className="sn-micro" aria-hidden="true">The maker</span>
+          <span className="sn-name sn-swap" aria-hidden="true">
+            <span className="sn-swap-a">Portfolio <i>↗</i></span>
+            <span className="sn-swap-b">tanishk.me <i>↗</i></span>
+          </span>
+        </a>
       </div>
       <div className="sn-ruler" aria-hidden="true">
         {mark && <span className="sn-mark" style={{ transform: `translateX(${mark.left}px)`, width: mark.width }} />}

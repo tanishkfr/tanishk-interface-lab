@@ -14,8 +14,17 @@
 .sn-link[aria-current="page"] { background: var(--lab-ink); color: var(--lab-acid); }
 .sn-link[aria-current="page"] .sn-micro { opacity: 0.9; }
 .sn-link:focus-visible, .sn-index:focus-visible, .sn-brand:focus-visible { outline: 2px solid var(--lab-ink); outline-offset: -4px; }
-.sn-index:hover { background: var(--lab-acid); }
-.sn-index .sn-name { gap: 6px; }
+/* portfolio link: always acid, inverts on hover while the label rolls up */
+.sn-index { background: var(--lab-acid); }
+.sn-index:hover, .sn-index:focus-visible { background: var(--lab-ink); color: var(--lab-acid); }
+.sn-swap { position: relative; display: block; height: 1.15em; overflow: hidden; }
+.sn-swap > span { display: block; white-space: nowrap; transition: transform 0.32s cubic-bezier(0.2, 0.9, 0.2, 1); }
+.sn-swap > span + span { position: absolute; left: 0; top: 0; transform: translateY(120%); }
+.sn-swap i { font-style: normal; display: inline-block; transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.2, 1); }
+.sn-index:hover .sn-swap-a, .sn-index:focus-visible .sn-swap-a { transform: translateY(-120%); }
+.sn-index:hover .sn-swap-b, .sn-index:focus-visible .sn-swap-b { transform: none; }
+.sn-index:hover .sn-swap-b i, .sn-index:focus-visible .sn-swap-b i { transform: translate(2px, -2px); }
+@media (prefers-reduced-motion: reduce) { .sn-swap > span, .sn-swap i { transition: none; } }
 .sn-toggle { display: none; }
 
 /* a plain rule, with a bar that slides under the hovered or current cell */
